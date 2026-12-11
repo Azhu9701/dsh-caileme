@@ -1,0 +1,13 @@
+{
+  "name": "dsh-caileme",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CaiLeMe public AI welfare radar for DeepSeek Harness",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "dsh": "0.2.3-alpha.4", "node": ">=22" },
+  "exports": { ".": "./index.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
+  "files": ["index.js", "src", "cordis.patch.yml", "locale", "icon.svg"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "scripts": { "test": "node --test", "check": "node --check index.js && node --check src/radar.js" }
+}
