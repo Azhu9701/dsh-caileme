@@ -1,26 +1,58 @@
+import { isAbsolute, join } from 'node:path';
+import { registerWelfareRoutes } from './src/host-routes.js';
+import { createLedger } from './src/ledger.js';
 import { createRadar } from './src/radar.js';
+import { checkSiliconFlowMagpie } from './src/magpie.js';
+import { siliconFlowPlan } from './src/siliconflow.js';
+import { createWelfare } from './src/welfare.js';
 
-export const inject = ['tools'];
+export const inject = { tools: true, profileContext: false };
 
 export function apply(ctx) {
   const radar = createRadar();
+  const profileDir = ctx.get('profileContext')?.dir;
+  const welfare = typeof profileDir === 'string' && isAbsolute(profileDir) ? createWelfare({
+    ledger: createLedger({ file: join(profileDir, 'caileme', 'state.json') }),
+    radar,
+    plan: siliconFlowPlan,
+    checkResource: checkSiliconFlowMagpie,
+  }) : undefined;
+  if (welfare) ctx.effect(() => welfare.start());
+  ctx.inject(['webServer'], webCtx => registerWelfareRoutes(webCtx, welfare));
   const tools = [
     {
       name: 'caileme_scan',
-      description: 'Read public AI offers from Mozhenzhen and check the Cloudflare Workers AI free allocation. Returns source status and unverified candidates. Does not check account eligibility or claim offers.',
-      execute: radar.scan,
+      description: 'Read public AI offers from Mozhenzhen and check official Cloudflare and SiliconFlow rules when available. Returns source status and unverified candidates. Does not check account eligibility or claim offers.',
+      execute: welfare ? () => welfare.scan() : radar.scan,
     },
     {
       name: 'caileme_verify_offer',
       description: 'Check the Cloudflare Workers AI daily free allocation against its official pricing page. Does not check your account balance or billing plan.',
       execute: radar.verify,
     },
+    {
+      name: 'caileme_plan',
+      description: 'Recheck the public SiliconFlow China voucher announcement and get guided steps for independent readback in the official coupon list. This tool reads no account data and makes no changes.',
+      execute: async () => siliconFlowPlan(),
+    },
+    {
+      name: 'caileme_siliconflow_magpie',
+      description: 'Check the local Magpie catalog for the provider instance configured with the SiliconFlow voucher account. Catalog visibility does not verify the account, voucher, or inference.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          providerId: { type: 'string', description: 'Exact Magpie provider ID, such as siliconflow-2. Defaults to siliconflow.' },
+        },
+      },
+      execute: async ({ providerId }) => checkSiliconFlowMagpie({ providerId }),
+    },
   ];
 
   for (const tool of tools) {
     ctx.effect(() => ctx.tools.register({
-      ...tool,
       parameters: { type: 'object', properties: {}, additionalProperties: false },
+      ...tool,
       output: {
         schema: { type: 'object', additionalProperties: true },
         render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],

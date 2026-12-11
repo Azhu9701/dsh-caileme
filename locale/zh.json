@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "采了么",
-    "description": "发现公开 AI 福利，核对 Cloudflare Workers AI 官方免费额度。安装后在对话里让采了么扫描福利。当前版本仅查询公开信息。"
+    "description": "扫描公开 AI 福利、核对 Cloudflare 免费额度、查看硅基流动领券指引并检查本机 Magpie 模型目录。在对话里让采了么扫描福利。"
   }
 }

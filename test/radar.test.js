@@ -48,13 +48,17 @@ test('bundle registers tools with effect-owned cleanup and renders the result va
   const tools = new Map();
   const disposers = [];
   apply({
+    get: () => undefined,
+    inject() {},
     effect: callback => disposers.push(callback()),
     tools: { register(tool) {
       tools.set(tool.name, tool);
       return () => tools.delete(tool.name);
     } },
   });
-  assert.deepEqual([...tools.keys()], ['caileme_scan', 'caileme_verify_offer']);
+  assert.deepEqual([...tools.keys()], [
+    'caileme_scan', 'caileme_verify_offer', 'caileme_plan', 'caileme_siliconflow_magpie',
+  ]);
   assert.equal(tools.get('caileme_scan').output.render({}, { ok: true })[0].text, '{"ok":true}');
   disposers.forEach(dispose => dispose());
   assert.equal(tools.size, 0);
