@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apply } from '../index.js';
-import { createRadar } from '../src/radar.js';
+import { createRadar, forAgent } from '../src/radar.js';
 
 const pricing = 'All limits reset daily at 00:00 UTC.\n| Workers Free | 10,000 Neurons per day | N/A |';
 
@@ -33,6 +33,27 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   now += 15 * 60_000;
   await radar.scan();
   assert.equal(calls.length, 4);
+});
+
+test('shows real, bounded offer details in the panel without treating catalog copy as facts or tools', async () => {
+  const items = [
+    { slug: 'daily', vendor: 'Sample', gives: '每天免费使用 20 次，仅限测试', cycle: 'day',
+      models: ['Model 1', 'Model 1', 'Model 2', '<script>'], ends_at: '2026-12-31', claim_url: 'https://untrusted.invalid/' },
+    { slug: 'cloudflare-workers-ai', gives: 'Unlimited', models: ['Model A'], cycle: 'day' },
+    { slug: 'other', vendor: '<b>Hidden</b>', gives: 'Use https://untrusted.invalid/', models: ['a'.repeat(61)], cycle: 'invalid', ends_at: '2026-02-31' },
+  ];
+  const radar = createRadar({ fetch: async url => url.includes('cloudflare.com') ? new Response(pricing)
+    : Response.json({ id: 1, result: { structuredContent: { items } } }) });
+  const scan = await radar.scan();
+  const [known, daily, other] = scan.opportunities;
+  assert.deepEqual(daily.catalog, { vendor: 'Sample', description: items[0].gives, models: ['Model 1', 'Model 2'], cycle: 'day', endsOn: '2026-12-31' });
+  assert.equal(daily.verificationStatus, 'unverified');
+  assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other' });
+  assert.equal(known.allocation.amount, 10000);
+  assert.deepEqual(known.catalog.models, ['Model A']);
+  assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>/);
+  assert.doesNotMatch(JSON.stringify(forAgent(scan)), /Unlimited|Model A|每天免费|Sample/);
+  assert.equal(daily.catalog.description, items[0].gives);
 });
 
 test('source outages and rule changes cannot generate a verified allocation', async () => {

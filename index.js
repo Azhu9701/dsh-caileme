@@ -1,7 +1,7 @@
 import { isAbsolute, join } from 'node:path';
 import { registerWelfareRoutes } from './src/host-routes.js';
 import { createLedger } from './src/ledger.js';
-import { createRadar } from './src/radar.js';
+import { createRadar, forAgent } from './src/radar.js';
 import { checkSiliconFlowMagpie } from './src/magpie.js';
 import { siliconFlowPlan } from './src/siliconflow.js';
 import { createWelfare } from './src/welfare.js';
@@ -23,7 +23,7 @@ export function apply(ctx) {
     {
       name: 'caileme_scan',
       description: 'Read public AI offers from Mozhenzhen and check official Cloudflare and SiliconFlow rules when available. Returns source status and unverified candidates. Does not check account eligibility or claim offers.',
-      execute: welfare ? () => welfare.scan() : radar.scan,
+      execute: async () => forAgent(await (welfare ? welfare.scan() : radar.scan())),
     },
     {
       name: 'caileme_verify_offer',

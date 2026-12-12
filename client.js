@@ -101,8 +101,11 @@ window.__ModuleLoader__.load({
     Object.assign(zh, {
       scan: '一键发现福利', rescan: '重新扫描', monitor: '每日监测', first: '发现福利', second: '核对到账', third: '接入 Magpie',
       discoverTitle: '今天有哪些 AI 福利？', discoverHint: '查询公开来源和官方规则。无需登录，不会自动领券或调用模型。',
-      more: '更多福利', leads: '待核对', verifiedCount: '已核对', showMore: '展开全部线索', less: '收起线索', rule: '查看规则', source: '查看来源',
-      voucher: '通用代金券', offerName: '硅基流动 · 认证奖励券', qualified: '需实名认证，每个账号限领一次。领券后 180 天内有效。',
+      more: '羊毛集市', rule: '规则已核对', quotaChecked: '额度已核对', source: '待核对', sample: '示例',
+      all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
+      filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
+      modelOrigin: '模型示例来自模真真，实际可用性以平台为准。', cfReset: '北京时间', cfClock: '重置',
+      voucher: '通用代金券', offerName: '硅基流动 · 认证奖励券', qualified: '国内站首次实名认证可领一张，有效期 180 天。资格以控制台为准。',
       go: '去官网领取 ↗', already: '已领过，核对到账', viewLedger: '查看官方券列表 ↗', reopen: '重新打开活动页 ↗',
       review: '请先在「余额充值 → 代金券」核对本次新增的认证奖励券。结果不明时只查券，不重复领。',
       historical: '已有券单独记录，不计入本次新增到账。请按官方券面填写起始日期。', historicalTitle: '核对已有券',
@@ -135,7 +138,10 @@ window.__ModuleLoader__.load({
     Object.assign(en, {
       scan: 'Find AI offers', rescan: 'Scan again', monitor: 'Daily scan', first: 'Discover', second: 'Verify credit', third: 'Connect Magpie',
       discoverTitle: 'Find AI offers for today', discoverHint: 'Check public sources and official rules. No sign-in, claims or model calls.',
-      more: 'More offers', leads: 'Unverified', verifiedCount: 'Checked', showMore: 'Show all leads', less: 'Show fewer', rule: 'Official rules', source: 'Source',
+      more: 'Offer market', rule: 'Rules checked', quotaChecked: 'Quota checked', source: 'Unverified', sample: 'Examples',
+      all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
+      filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
+      modelOrigin: 'Example models from Mozhenzhen. Check availability with the provider.', cfReset: 'Resets at', cfClock: 'UTC',
       voucher: 'General voucher', offerName: 'SiliconFlow · Verification voucher', qualified: 'Identity verification required. Once per account, valid for 180 days.',
       go: 'Claim on site ↗', already: 'Verify an existing voucher', viewLedger: 'View official vouchers ↗', reopen: 'Reopen campaign ↗',
       review: 'Check the new verification voucher under Balance Recharge → Vouchers. If unsure, check the list before trying again.',
@@ -173,11 +179,7 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1);
         font: 14px/1.55 var(--dsw-font-family, system-ui, sans-serif); overflow-wrap: anywhere;
       }
-      .caileme-panel .cm-layout { width: min(100%, 960px); margin-inline: auto; padding: 0 clamp(12px, 3vw, 32px) 28px; box-sizing: border-box; }
-      .caileme-panel .cm-header {
-        position: sticky; top: 0; z-index: 1; padding: 14px 0; margin-bottom: 14px;
-        background: var(--dsw-alias-bg-layer-1); border-bottom: 1px solid var(--dsw-alias-border-l2);
-      }
+      .caileme-panel .cm-layout { width: min(100%, 1180px); margin-inline:auto; padding:12px clamp(12px, 2.5vw, 30px) 28px; box-sizing:border-box; }
       .caileme-panel .cm-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
       .caileme-panel .cm-between { justify-content: space-between; }
       .caileme-panel .cm-stack { display: grid; gap: 14px; }
@@ -208,8 +210,11 @@ window.__ModuleLoader__.load({
       .caileme-panel dd { margin: 2px 0 0; }
       .caileme-panel .cm-progress { display: block; width: 100%; height: 4px; accent-color: var(--dsw-alias-link); }
       .caileme-panel { container-type: inline-size; font-variant-numeric: tabular-nums; scroll-padding-top: 20px; }
-      .caileme-panel .cm-layout { max-width: 934px; padding-top: 18px; }
-      .caileme-panel .cm-header { position: static; padding: 4px 0; border: none; margin-bottom: 6px; }
+      .caileme-panel .cm-header { margin-bottom: 12px; }
+      .caileme-panel .cm-heading { display:flex;align-items:center;gap:8px;letter-spacing:-.04em; }
+      .caileme-panel .cm-heading svg { width:29px; height:29px; color:var(--cm-orange); background:color-mix(in srgb,var(--cm-gold) 16%,var(--cm-paper)); border-radius:9px;transform:rotate(-8deg); }
+      .caileme-panel .cm-toolbar { display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap; }
+      .caileme-panel .cm-tools { margin-inline-start:auto; }
       .caileme-panel .cm-card, .caileme-panel .cm-ticket { border-radius: 16px; }
       .caileme-panel .cm-muted, .caileme-panel dt { font-size: 13px; }
       .caileme-panel .cm-small { font-size: 12px; }
@@ -220,24 +225,58 @@ window.__ModuleLoader__.load({
       .caileme-panel button:active { transform: translateY(1px); }
       .caileme-panel .cm-primary { padding: 7px 16px; border-color: transparent; }
       .caileme-panel .cm-plain, .caileme-panel .cm-tabs button { background:transparent; border:0; padding-inline:4px; }
-      .caileme-panel .cm-tabs { display:flex; gap:clamp(10px,3vw,26px); flex-wrap:wrap; border-bottom:1px solid var(--dsw-alias-border-l2); margin:12px 0 22px; }
-      .caileme-panel .cm-tabs button { border-radius:0; padding:9px 0 12px; color:var(--dsw-alias-label-secondary); }
-      .caileme-panel .cm-tabs [aria-pressed=true] { color:inherit; font-weight:600; box-shadow:inset 0 -2px currentColor; }
-      .caileme-panel .cm-ticket { display:grid; grid-template-columns: minmax(128px,19%) minmax(0,1fr); border:1px solid var(--dsw-alias-border-l2); overflow:hidden; }
-      .caileme-panel .cm-stub { display:grid; justify-items:center; align-content:center; gap:5px; padding:22px 8px; background:color-mix(in srgb,var(--dsw-alias-link) 9%,var(--dsw-alias-bg-layer-1)); border-inline-end:1px dashed var(--dsw-alias-border-l3); }
-      .caileme-panel .cm-stub strong { font-size:42px; letter-spacing:-1.4px; line-height:1.2; font-weight:640; }
-      .caileme-panel .cm-stub small { font-size:22px; margin-right:3px; }
-      .caileme-panel .cm-detail { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:22px 26px; }
+      .caileme-panel { --cm-paper:var(--dsw-alias-bg-layer-1); --cm-ink:var(--dsw-alias-label-primary); --cm-orange:#b83b13; --cm-green:#076c51; --cm-lilac:#7043b2; --cm-blue:#1b5cb2; --cm-rose:#aa285f; --cm-gold:#915600; }
+      body[data-ds-dark-theme] .caileme-panel { --cm-orange:#ffab79; --cm-green:#62dfb9; --cm-lilac:#c8a6ff; --cm-blue:#86c0ff; --cm-rose:#ff98bf; --cm-gold:#ffd46b; }
+      .caileme-panel .cm-tabs { display:flex; gap:2px;flex-wrap:wrap; }
+      .caileme-panel .cm-tabs button { padding:5px 12px; color:var(--dsw-alias-label-secondary); min-height:32px; font-size:14px; }
+      .caileme-panel .cm-tabs [aria-pressed=true] { color:var(--cm-orange);background:color-mix(in srgb,var(--cm-orange) 11%,var(--cm-paper)); font-weight:650; }
+      .caileme-panel .cm-ticket { display:grid; grid-template-columns:minmax(132px,17%) minmax(0,1fr); overflow:hidden; position:relative; border:1px solid color-mix(in srgb,var(--cm-orange) 29%,var(--cm-paper)); background:linear-gradient(105deg,color-mix(in srgb,var(--cm-gold) 10%,var(--cm-paper)),color-mix(in srgb,var(--cm-orange) 5%,var(--cm-paper)) 60%,color-mix(in srgb,var(--cm-rose) 10%,var(--cm-paper))); }
+      .caileme-panel .cm-stub { display:grid;justify-items:center;align-content:center;gap:3px;padding:14px 8px;position:relative;color:#6d240e;background:linear-gradient(140deg,#ffe997,#ffc267 69%,#ffaf69);border-inline-end:1.5px dashed #b9532580; }
+      .caileme-panel .cm-stub::before,.caileme-panel .cm-stub::after { content:'';position:absolute;width:16px;height:16px;background:var(--cm-paper);border:1px solid color-mix(in srgb,var(--cm-orange) 29%,var(--cm-paper));border-radius:50%;right:-9px;top:-10px; }
+      .caileme-panel .cm-stub::after {top:auto;bottom:-10px}
+      .caileme-panel .cm-stub strong { font-size:45px;letter-spacing:-1.8px; line-height:1.1; font-weight:760; }
+      .caileme-panel .cm-stub small { font-size:22px; margin-right:4px; }
+      .caileme-panel .cm-stub .cm-muted { color:inherit; font-weight:600; }
+      .caileme-panel .cm-stub .cm-plain { min-height:24px; padding:2px 9px;margin-top:4px; background:#ffffff69; color:inherit; border-radius:20px; }
+      .caileme-panel .cm-stub .cm-plain:hover:not([aria-disabled=true]) {background:#ffffffac}
+      .caileme-panel .cm-detail { min-width:0; display:grid; grid-template-columns:minmax(0,1fr);gap:9px; padding:15px 20px; }
+      .caileme-panel .cm-ticket .cm-primary {color:#fff;background:#bf401a;box-shadow:0 2px 4px #9e2b0814;}
+      .caileme-panel .cm-ticket .cm-primary:hover:not([aria-disabled=true]){background:#a63312}
+      .caileme-panel .cm-ticket .cm-stack {gap:7px}
+      .caileme-panel .cm-ticket .cm-welcome {gap:7px;align-content:center;min-height:92px}
+      .caileme-panel .cm-welcome h2 {letter-spacing:-.02em}
+      .caileme-panel .cm-welcome a {color:var(--cm-orange);font-size:13px}
+      .caileme-panel .cm-welcome .cm-primary {padding:6px 17px;}
+      .caileme-panel .cm-hero-illustrated .cm-detail {padding-right:clamp(152px,19cqw,195px)}
+      .caileme-panel .cm-sheep {position:absolute;z-index:1;pointer-events:none;right:8px;bottom:0;width:clamp(146px,18cqw,190px);height:auto;max-height:100%}
       .caileme-panel .cm-steps { display:flex; flex-wrap:wrap; align-items:center; list-style:none; padding:0; gap:8px 12px; }
       .caileme-panel .cm-steps li { margin:0; display:flex; align-items:center; gap:8px; }
       .caileme-panel .cm-steps li+li:before { content:''; width:22px; height:1px; background:var(--dsw-alias-border-l3); }
-      .caileme-panel .cm-steps [aria-current=step] { color:var(--dsw-alias-label-primary); font-weight:600; }
-      .caileme-panel .cm-steps .cm-pass { color:var(--dsw-alias-link); }
-      .caileme-panel .cm-leads { margin-top:12px; }
-      .caileme-panel .cm-offer { display:flex; gap:14px; align-items:center; min-height:68px; border-bottom:1px solid var(--dsw-alias-border-l1); padding:8px 0; }
-      .caileme-panel .cm-offer > div { flex:1; }
-      .caileme-panel .cm-logo { width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--dsw-alias-border-l2); border-radius:10px; font-weight:600; font-size:12px; }
-      .caileme-panel a { text-decoration:none; font-weight:500; }
+      .caileme-panel .cm-steps [aria-current=step] { color:var(--cm-orange); font-weight:650; }
+      .caileme-panel .cm-steps .cm-pass { color:var(--cm-green); }
+      .caileme-panel .cm-leads { margin-top:2px; gap:10px; }
+      .caileme-panel .cm-picks { display:flex;align-items:center;gap:3px;flex-wrap:wrap; }
+      .caileme-panel .cm-picks button {font-size:13px;min-height:28px;padding:3px 9px;background:transparent;border:1px solid transparent; color:var(--dsw-alias-label-secondary);border-radius:20px;}
+      .caileme-panel .cm-picks button[aria-pressed=true] {color:var(--cm-ink);background:color-mix(in srgb,var(--cm-ink) 9%,var(--cm-paper));font-weight:600;}
+      .caileme-panel .cm-picks span {margin-left:4px;font-size:12px}
+      .caileme-panel .cm-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+      .caileme-panel .cm-offer {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;padding:11px 14px;border-radius:13px;background:color-mix(in srgb,var(--tone) 5%,var(--cm-paper));border:1px solid color-mix(in srgb,var(--tone) 21%,var(--cm-paper));}
+      .caileme-panel .cm-offer .cm-line {gap:4px 8px;}
+      .caileme-panel .cm-brand {display:flex;gap:7px;align-items:center;flex:1;flex-wrap:wrap;}
+      .caileme-panel .cm-brand b {font-size:14px;font-weight:660;line-height:1.3;}
+      .caileme-panel .cm-logo {width:26px;height:26px;display:grid;place-items:center;background:color-mix(in srgb,var(--tone) 16%,var(--cm-paper));color:var(--tone);border-radius:8px;font-size:12px;font-weight:760;letter-spacing:-.03em;}
+      .caileme-panel .cm-badge {font-size:12px;color:var(--tone);font-weight:600;}
+      .caileme-panel .cm-offer a {font-size:12px;white-space:nowrap;color:var(--dsw-alias-label-secondary);}
+      .caileme-panel .cm-offer a.cm-verified {color:var(--cm-green);font-weight:600;}
+      .caileme-panel .cm-benefit {font-size:14px;line-height:1.5;}
+      .caileme-panel .cm-benefit strong {font-weight:700;color:var(--tone);white-space:nowrap;}
+      .caileme-panel .cm-examples {color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px;}
+      .caileme-panel .cm-examples button {font-size:12px;line-height:1.35;min-height:24px;min-width:28px;color:var(--tone);border:0;background:color-mix(in srgb,var(--tone) 9%,var(--cm-paper));padding:1px 6px;border-radius:5px;}
+      .caileme-panel .cm-offer:hover {border-color:color-mix(in srgb,var(--tone) 42%,var(--cm-paper));}
+      .caileme-panel .cm-fine {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;}
+      .caileme-panel .cm-hint {font-size:12px;color:var(--dsw-alias-label-secondary)}
+      .caileme-panel .cm-stack .cm-offer[data-ended=true] {--tone:var(--dsw-alias-label-secondary)!important;}
+      .caileme-panel a {display:inline-flex;align-items:center;min-height:24px;text-decoration:none; font-weight:500; }
       .caileme-panel a:hover { text-decoration:underline; }
       .caileme-panel .cm-toggle { display:inline-flex; align-items:center; gap:8px; }
       .caileme-panel .cm-toggle i { display:block; padding:3px; width:30px; box-sizing:border-box; background:var(--dsw-alias-border-l3); border-radius:14px; }
@@ -249,15 +288,32 @@ window.__ModuleLoader__.load({
       .caileme-panel summary { cursor:pointer; padding:5px 0; }
       .caileme-panel .cm-report dd { font-size:20px; font-weight:600; }
       .caileme-panel .cm-report dd:last-child { overflow-wrap:anywhere; }
+      @container (min-width: 1110px) {
+        .caileme-panel .cm-shelf {grid-template-columns:repeat(3,minmax(0,1fr))}
+      }
+      @container (max-width: 814px) {
+        .caileme-panel .cm-toolbar {gap:6px 12px}
+        .caileme-panel .cm-hero-illustrated .cm-detail {padding-right:123px}
+        .caileme-panel .cm-sheep {width:116px;right:3px}
+        .caileme-panel .cm-offer {padding:10px;}
+      }
+      @container (max-width: 710px) {
+        .caileme-panel .cm-tabs {order:3;flex-basis:100%;}
+        .caileme-panel .cm-tabs button {padding:4px 9px}
+        .caileme-panel .cm-shelf {grid-template-columns:minmax(0,1fr);gap:7px}
+      }
       @container (max-width: 640px) {
         .caileme-panel .cm-layout { padding-inline:16px; }
         .caileme-panel .cm-ticket { grid-template-columns:minmax(0,1fr); }
         .caileme-panel .cm-stub { display:flex; align-items:center; padding:10px 18px; gap:12px; border:0; border-bottom:1px dashed var(--dsw-alias-border-l3); }
         .caileme-panel .cm-stub strong { font-size:30px; }
-        .caileme-panel .cm-detail { padding:16px; }
-        .caileme-panel .cm-steps li+li:before, .caileme-panel .cm-logo { display:none; }
+        .caileme-panel .cm-detail, .caileme-panel .cm-hero-illustrated .cm-detail { padding:14px 16px; }
+        .caileme-panel .cm-steps li+li:before, .caileme-panel .cm-stub:before,.caileme-panel .cm-stub:after { display:none; }
+        .caileme-panel .cm-stub .cm-plain {margin-top:0}
+        .caileme-panel .cm-stub {min-height:35px;padding:8px 14px;flex-wrap:wrap;}
+        .caileme-panel .cm-hero-illustrated .cm-sheep {top:3px;right:12px;width:60px;}
+        .caileme-panel .cm-hero-illustrated .cm-stub {padding-right:74px;}
         .caileme-panel .cm-steps { gap:6px 10px; font-size:12px; }
-        .caileme-panel .cm-offer { gap:10px; }
       }
     `;
 
@@ -448,6 +504,32 @@ window.__ModuleLoader__.load({
         h('p', { className: 'cm-muted' }, t('risk')));
     }
 
+    function Woolly() {
+      const outline = { stroke: '#5d382b', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' };
+      return h('svg', { className: 'cm-sheep', viewBox: '0 0 180 140', 'aria-hidden': true, fill: 'none' },
+        h('g', { strokeWidth: 4, strokeLinecap: 'round' },
+          h('path', { d: 'M21 26l5 6m127 53 6 3', stroke: '#ef7552' }),
+          h('path', { d: 'M139 13l-4 7M19 108l-7 4', stroke: '#5bc5ac' }),
+          h('path', { d: 'M71 15l-1-6M153 69l5-2', stroke: '#a383e6' })),
+        h('path', { d: 'M40 12l3 7 7 3-7 3-3 8-3-8-7-3 7-3zM159 31l3 9 8 3-8 3-3 8-3-8-8-3 8-3zM24 63l3 6 6 2-6 3-3 7-3-7-6-3 6-2z', fill:'#ffcd4f',stroke:'#e89130',strokeWidth:1.5 }),
+        h('g', { ...outline, transform: 'rotate(-8,94,87)' },
+          h('path', { d: 'M49 142q-9-15 1-24-6-17 13-23 9-15 27-7 14-9 26 2 19 0 19 16 17 9 9 25l1 20z', fill:'#fffaf1' }),
+          h('path', { d: 'M65 94q27 29 59 1l3 10q-29 30-64-1z', fill:'#ff7861' }),
+          h('path', { d: 'M49 49Q19 48 31 70q4 8 15-5l8-9m78-9q28-9 24 11-2 12-19 4l-9-4', fill:'#ffbb8b' }),
+          h('path', { d: 'M43 54Q34 35 54 32q3-16 19-11 12-14 25-5 18-7 25 10 18-1 18 15 14 7 5 22 9 19-9 24-1 15-18 13-10 12-22 5-12 9-25-1-18 4-22-11-18-5-10-21-9-9 3-18z', fill:'#fffefa' }),
+          h('path', { d: 'M56 58Q60 39 90 39q38 0 40 29 2 27-37 28-44-1-37-38z', fill:'#ffdfb1' }),
+          h('path', { d: 'M53 53q7 7 17-2 10 9 21-3 7 11 19 4 13 8 18-4', fill:'#fffefa' }),
+          h('path', { d: 'M59 41q2-13 15-10m32-4q9 1 10 8', stroke:'#eddbbf',strokeWidth:3 }),
+          h('path', { d: 'M67 68q5-10 11-1m27 0 10-3-8-4', strokeWidth:3.3 }),
+          h('path', { d: 'M85 73q7 5 14 0-1 14-8 12-5-1-6-12z', fill:'#f4786b' }),
+          h('path', { d: 'M89 68l3 2 3-2', strokeWidth:2 }),
+          h('path', { d: 'M66 76h7m37-2h7', stroke:'#f39773',strokeWidth:5 }),
+          h('circle', { cx: 84, cy: 124, r: 24, fill:'#ffac30' }),
+          h('circle', { cx: 84, cy: 121, r: 21, fill:'#ffdf57', stroke:'#e29122' }),
+          h('path', { d: 'M76 112l8 9 8-9m-15 10h14m-14 5h14m-7-5v10', stroke:'#af551d',strokeWidth:3.1 }),
+          h('path', { d: 'M49 122q-2-12 11-13 10-4 13 5 5 10-8 13m72-9q-3-16-19-12l-12 4q-12 10 3 17l12-3', fill:'#fffefa' })));
+    }
+
     function Guide({ state, t, locale, run, busy, selected, select, viewRecords }) {
       const [mode, setMode] = useState('auto');
       const [switching, setSwitching] = useState(false);
@@ -477,7 +559,9 @@ window.__ModuleLoader__.load({
           await run('check_resource', { recordId: target.id, providerId: target.providerId ?? 'siliconflow' });
         }
       }
-      return h('section', { className: 'cm-ticket', 'aria-label': t('offerName') },
+      const illustrated = !step && !switching && !revoked;
+      return h('section', { className: `cm-ticket${illustrated ? ' cm-hero-illustrated' : ''}`, 'aria-label': t('offerName') },
+        illustrated && h(Woolly),
         h('div', { className: 'cm-stub' },
           step || verified ? h('strong', null, h('small', null, '¥'), '16') : h(Icon, { size: 36 }),
           h('span', { className: 'cm-muted' }, step || verified ? t('voucher') : t('radar')),
@@ -502,45 +586,86 @@ window.__ModuleLoader__.load({
             h('div', { className: 'cm-line' }, button(t('useThis'), { type: 'submit' }), button(t('cancel'), { onClick: () => setSwitching(false) })))),
           !switching && revoked && h('div', { className: 'cm-stack' }, h('p', null, t('revokedGuide')),
             h('div', null, button(t('other'), { className: 'cm-primary', onClick: () => setSwitching(true) }))),
-          !switching && !revoked && step === 0 && h('div', { className: 'cm-stack' },
-            h('h2', null, t(scan ? 'offerName' : 'discoverTitle')),
+          !switching && !revoked && step === 0 && h('div', { className: 'cm-stack cm-welcome' },
+            h('div', { className: 'cm-line' }, h('h2', null, t(scan ? 'offerName' : 'discoverTitle')),
+              offer && link(offer.officialUrl, `${t(verified ? 'rule' : 'official')} ↗`)),
             h('p', { className: 'cm-muted' }, t(!scan ? 'discoverHint' : verified ? 'qualified' : 'missingRules')),
+            verified && offer.offer?.publishedEndDate && h('span', { className: 'cm-small cm-muted' }, `${t('ends')} ${offer.offer.publishedEndDate} · ${t('claimBrief')}`),
             h('div', { className: 'cm-line' },
               button(t(!scan ? 'scan' : verified ? 'go' : 'verifyAgain'), { className: 'cm-primary', disabled: busy,
                 onClick: () => verified ? void submit('begin_handoff', { accountAlias: name }) : void run('scan') }),
-              button(t('already'), { className: 'cm-plain', disabled: busy, onClick: () => setMode('existing') })),
-            offer && h('div', { className: 'cm-line cm-muted' }, link(offer.officialUrl, t('official')), verified && t('claimBrief'))),
+              button(t('already'), { className: 'cm-plain', disabled: busy, onClick: () => setMode('existing') }))),
           !switching && !revoked && step === 1 && h(Verify, { key: name, record, alias: name, historical, busy, t, submit,
             changeMode: () => setMode('existing'), back: () => setMode('auto') }),
           !switching && credited && h(Resource, { key: record.id, record, run, t, busy, locale, viewRecords,
             resource: state.resource?.recordId === record.id ? state.resource : null })));
     }
 
-    const offerNames = {
-      'cloudflare-workers-ai': 'Cloudflare Workers AI', 'siliconflow-free': 'SiliconFlow Free', 'openrouter-free': 'OpenRouter Free',
-      'nvidia-nim': 'NVIDIA NIM', 'zhipu-flash': 'GLM Flash', 'groq-free': 'Groq Free', 'bailian-new': 'Alibaba Cloud Model Studio',
-      'modelscope-daily': 'ModelScope', 'xfyun-spark-free': 'Spark', 'rime-monthly': 'Rime', 'cerebras-new': 'Cerebras',
+    const brands = {
+      'cloudflare-workers-ai': ['Cloudflare Workers AI', 'CF', 'orange'],
+      'nvidia-nim': ['NVIDIA NIM', 'NV', 'green'], 'openrouter-free': ['OpenRouter Free', 'OR', 'blue'],
+      'zhipu-flash': ['智谱 GLM Flash', '智', 'lilac'], 'bailian-new': ['阿里云百炼', '百', 'orange'],
+      'nace-drex-new': ['Nace Drex', 'ND', 'rose'], 'livekit-inference-monthly': ['LiveKit', 'LK', 'lilac'],
+      'ant-ling-monthly': ['蚂蚁百灵', '灵', 'green'], 'edgeone-makers-monthly': ['EdgeOne Makers', 'EO', 'blue'],
+      'baidu-qianfan-new': ['百度千帆', '千', 'rose'], 'tencent-tokenhub-new-2026': ['腾讯云 TokenHub', 'TH', 'gold'],
     };
+
+    function benefitText(text) {
+      // Preserve the complete terms around each figure, including spend thresholds.
+      const parts = text.split(/(\d[\d,]*(?:\.\d+)?\s*(?:万\s*)?(?:Neurons|词元|次|美元|元|天|tokens?)|免费调用|均免费|可免费使用)/gi);
+      return parts.map((part, i) => i % 2 && part.length < 24 ? h('strong', { key: i }, part) : part);
+    }
+
+    const cycleOf = item => item.allocation?.period ?? item.catalog?.cycle ?? 'other';
+    function Offer({ item, t, locale }) {
+      const [more, setMore] = useState(false);
+      const { id, catalog, allocation } = item;
+      const [name, mark, tone] = Object.hasOwn(brands, id) ? brands[id] : [catalog?.vendor || id.replaceAll('-', ' '),
+        (catalog?.vendor || id).slice(0, 2).toUpperCase(), ['green', 'rose', 'gold', 'lilac', 'blue'][id.length % 5]];
+      const verified = item.verificationStatus === 'verified';
+      const cycle = cycleOf(item);
+      const ended = catalog?.endsOn && catalog.endsOn < today();
+      const models = catalog?.models ?? [];
+      const visibleCount = 2;
+      let description = catalog?.description || t('detailsMissing');
+      if (allocation) {
+        const hour = Number(allocation.resetUtc.slice(0, 2));
+        const time = locale === 'zh' ? `${String((hour + 8) % 24).padStart(2, '0')}${allocation.resetUtc.slice(2)}` : allocation.resetUtc;
+        description = `${new Intl.NumberFormat(locale).format(allocation.amount)} ${t('allocation')} · ${t('cfReset')} ${time} ${t('cfClock')}`;
+      }
+      return h('article', { className: 'cm-offer', 'aria-label': name, style: { '--tone': `var(--cm-${tone})` }, 'data-ended': ended || undefined },
+        h('div', { className: 'cm-line' },
+          h('div', { className: 'cm-brand' }, h('span', { className: 'cm-logo', 'aria-hidden': true }, mark), h('b', null, name),
+            h('span', { className: 'cm-badge' }, t(ended ? 'past' : cycle === 'other' ? 'otherCycle' : cycle))),
+          verified ? h('a', { className: 'cm-verified', href: trustedUrl(item.officialUrl)?.href, rel: 'noopener noreferrer', target: '_blank' }, `✓ ${t(allocation ? 'quotaChecked' : 'rule')} ↗`)
+            : link(item.catalog && item.evidenceUrls?.length > 1 ? item.evidenceUrls[1] : item.evidenceUrls?.[0], `${t('source')} ↗`)),
+        h('p', { className: 'cm-benefit' }, benefitText(description)),
+        (models.length > 0 || catalog?.endsOn) && h('div', { className: 'cm-examples', title: t('modelOrigin') },
+          catalog?.endsOn && h('time', { dateTime: catalog.endsOn }, `${t('ends')} ${catalog.endsOn}`),
+          models.length > 0 && h('span', null, `${t('sample')} · `, (more ? models : models.slice(0, visibleCount)).join(' · ')),
+          models.length > visibleCount && button(more ? t('less') : `+${models.length - visibleCount}`, { 'aria-expanded': more,
+            'aria-label': `${name} · ${more ? t('less') : t('models')}`, onClick: () => setMore(!more) })));
+    }
+
     function Radar({ state, locale, t }) {
-      const [expanded, setExpanded] = useState(false);
+      const [filter, setFilter] = useState('all');
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
       const items = scan.opportunities.filter(item => item.id !== offerId);
-      const checked = scan.opportunities.filter(item => item.verificationStatus === 'verified').length;
+      const cycles = ['all', 'day', 'month', 'new', 'limited', 'other'].map(key => ({ key,
+        items: key === 'all' ? items : items.filter(item => cycleOf(item) === key),
+      })).filter(group => group.items.length);
+      const active = cycles.find(group => group.key === filter) ?? cycles[0];
       const sourceNames = { 'mozhenzhen.com': 'source_mozhenzhen', 'developers.cloudflare.com': 'source_cloudflare', 'www.siliconflow.cn': 'source_siliconflow' };
       return h('section', { className: 'cm-leads cm-stack' },
-          h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more')),
-          h('span', { className: 'cm-muted' }, `${t('verifiedCount')} ${checked} · ${t('leads')} ${scan.opportunities.length - checked}`)),
-        h('div', null, (expanded ? items : items.slice(0, 3)).map(item => {
-          const name = Object.hasOwn(offerNames, item.id) ? offerNames[item.id] : item.id.replaceAll('-', ' ').replace(/\b[a-z]/g, c => c.toUpperCase());
-          const official = item.verificationStatus === 'verified';
-          const target = item.officialUrl ?? item.evidenceUrls?.[0];
-          const info = item.allocation ? `${new Intl.NumberFormat(locale).format(item.allocation.amount)} ${t('allocation')} · ${t('reset')} ${item.allocation.resetUtc}` : t('unverified');
-          return h('div', { className: 'cm-offer', key: item.id }, h('span', { className: 'cm-logo', 'aria-hidden': true }, name.slice(0, 2).toUpperCase()),
-            h('div', null, h('b', null, name), h('p', { className: 'cm-muted' }, info)), link(target, `${t(official ? 'rule' : 'source')} ↗`));
-        })),
-        items.length > 3 && h('div', { className: 'cm-line cm-between' }, button(expanded ? t('less') : `${t('showMore')} (${items.length})`, {
-          className: 'cm-plain', onClick: () => setExpanded(!expanded), 'aria-expanded': expanded }), link('https://mozhenzhen.com/wool', t('catalog'))),
+        h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more')),
+          h('div', { className: 'cm-picks', role: 'group', 'aria-label': t('filter') }, cycles.map(({ key, items }) =>
+            button([t(key === 'other' ? 'otherCycle' : key), h('span', { key: 'count' }, items.length)], {
+              key, 'aria-pressed': active.key === key, onClick: () => setFilter(key),
+            })))),
+        active ? h('div', { className: 'cm-shelf' }, active.items.map(item => h(Offer, { key: item.id, item, locale, t })))
+          : h('p', { className: 'cm-muted' }, t('noOpportunities')),
+        h('div', { className: 'cm-fine cm-hint' }, t('modelOrigin'), link('https://mozhenzhen.com/wool', t('catalog'))),
         monitorError && h('p', { role: 'alert' }, message(t, monitorError)),
         h('details', { className: 'cm-muted', open: scan.sources.some(src => src.status !== 'ok') || undefined },
           h('summary', null, t('detail'), ' · ', dateTime(scan.observedAt, locale, t('unknown'))),
@@ -679,7 +804,14 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
-        void run();
+        // Fetch the public offers once when opening an empty or pre-summary panel.
+        // A paused monitor remains paused. Refreshes and account actions never trigger this path.
+        void run().then(snapshot => {
+          if (!snapshot || document.visibilityState === 'hidden') return;
+          const scan = snapshot.lastScan;
+          const legacy = scan?.opportunities.some(item => !item.officialUrl && !item.catalog);
+          if (!scan || legacy) void run('scan');
+        });
         return () => {
           const controller = pending.current;
           pending.current = null;
@@ -714,9 +846,11 @@ window.__ModuleLoader__.load({
         h('style', null, styles),
         h('div', { className: 'cm-layout' },
           h('header', { className: 'cm-header' },
-            h('div', { className: 'cm-line cm-between' },
-              h('h1', { id: 'cm-page-title' }, t('title')),
-              state ? h('div', { className: 'cm-line' },
+            h('div', { className: 'cm-toolbar' },
+              h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title')),
+              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'report'].map(name =>
+                button(t(name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
+              state ? h('div', { className: 'cm-line cm-tools' },
                 button([t('monitor'), h('i', { key: 'switch', 'aria-hidden': true })], {
                   className: 'cm-plain cm-toggle', role: 'switch', 'aria-checked': state.monitoring, disabled: busy,
                   onClick: () => void run('set_monitoring', { enabled: !state.monitoring }),
@@ -728,8 +862,6 @@ window.__ModuleLoader__.load({
             h('p', { className: 'cm-status cm-muted', role: 'status' }, busy ? t(running === 'scan' ? 'scanning' : state ? 'working' : 'loading') : notice && !notice.error && t(notice.key)),
             busy && h('progress', { className: 'cm-progress', 'aria-label': t(state ? 'working' : 'loading') }),
           ),
-          state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'report'].map(name =>
-            button(t(name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
               h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records') }),
