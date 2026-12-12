@@ -1,5 +1,7 @@
 # 采了么 · CaiLeMe
 
+[⭐ GitHub 仓库](https://github.com/Azhu9701/dsh-caileme) · [❤️ 求打赏](https://ifdian.net/a/Azhu97) · [提交反馈](https://github.com/Azhu9701/dsh-caileme/issues)
+
 采了么是 AIMAN 为 DeepSeek Harness 开发的 AI 福利插件，目标是让用户少花时间找额度，并能核对实际到账、使用和节省。
 
 ## 当前可用
@@ -23,6 +25,12 @@
 「我的记录」可保存官方回读的余额与应付。「收益报告」将新增到账与已有券分开统计，缺少可比成本时净节省留空。官方账户和券面由用户核对，模型可见性来自本机网关。实测见[硅基流动 Recipe](docs/siliconflow.md)。
 
 本地数据位于当前 DSH profile 的 `caileme/state.json`。文件可备份或迁移到另一 profile。记录的撤销仅停用本地记录，密钥撤销在官方账号和 Magpie 中处理。
+
+## 支持采了么
+
+今天薅到羊毛了？欢迎给[采了么点个 Star](https://github.com/Azhu9701/dsh-caileme)，或者[请作者喝杯咖啡](https://ifdian.net/a/Azhu97)。你也可以在[作者的 GitHub 主页](https://github.com/Azhu9701)找到更多开源项目。
+
+打赏完全自愿，请在爱发电确认金额和周期。打赏不会增加模型额度，也不影响福利推荐和领取。
 
 ## 本地开发
 

@@ -4,7 +4,10 @@ window.__ModuleLoader__.load({
     const { createElement: h, useEffect, useRef, useState, useSyncExternalStore } = require('react');
     const panelId = 'caileme';
     const namespace = 'caileme.panel';
+    const projectUrl = 'https://github.com/Azhu9701/dsh-caileme';
+    const tipUrl = 'https://ifdian.net/a/Azhu97';
     const zh = {
+      githubHint: '在 GitHub 查看采了么源码，欢迎点亮 Star', tip: '求打赏', tipHint: '前往爱发电支持作者，金额与周期由你选择',
       title: '采了么', refresh: '刷新记录', loading: '正在读取…', working: '正在处理…', done: '操作完成。',
       failed: '操作未完成。', network: '连接中断或服务不可用，请刷新记录后再试。',
       INVALID_INPUT: '请核对填写的值和字段说明。', RECORD_NOT_FOUND: '找不到该记录，请刷新后再试。',
@@ -51,6 +54,7 @@ window.__ModuleLoader__.load({
       unknown: '未知', missing: '未记录',
     };
     const en = {
+      githubHint: 'View and star CaiLeMe on GitHub', tip: 'Support us', tipHint: 'Support the author on Afdian. Choose an amount and billing period there.',
       title: 'CaiLeMe', refresh: 'Refresh records', loading: 'Loading…', working: 'Working…', done: 'Operation completed.',
       failed: 'Operation could not be completed.', network: 'The connection or service is unavailable. Refresh the records before retrying.',
       INVALID_INPUT: 'Check the values you entered against the field instructions.', RECORD_NOT_FOUND: 'Record not found. Refresh and try again.',
@@ -215,6 +219,12 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-heading svg { width:29px; height:29px; color:var(--cm-orange); background:color-mix(in srgb,var(--cm-gold) 16%,var(--cm-paper)); border-radius:9px;transform:rotate(-8deg); }
       .caileme-panel .cm-toolbar { display:flex;align-items:center;gap:12px 25px;flex-wrap:wrap; }
       .caileme-panel .cm-tools { margin-inline-start:auto; }
+      .caileme-panel .cm-support {display:flex;align-items:center;gap:6px;margin-inline-start:auto;}
+      .caileme-panel .cm-support a {display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;min-height:30px;box-sizing:border-box;font-size:13px;font-weight:600;white-space:nowrap;color:var(--cm-ink);}
+      .caileme-panel .cm-support a:hover {background:var(--dsw-alias-interactive-bg-hover);text-decoration:none;}
+      .caileme-panel .cm-support .cm-tip {color:var(--cm-rose);background:color-mix(in srgb,var(--cm-rose) 9%,var(--cm-paper));}
+      .caileme-panel .cm-support .cm-tip:hover {background:color-mix(in srgb,var(--cm-rose) 16%,var(--cm-paper));}
+      .caileme-panel .cm-support + .cm-tools {margin-inline-start:0;}
       .caileme-panel .cm-card, .caileme-panel .cm-ticket { border-radius: 16px; }
       .caileme-panel .cm-muted, .caileme-panel dt { font-size: 13px; }
       .caileme-panel .cm-small { font-size: 12px; }
@@ -293,14 +303,22 @@ window.__ModuleLoader__.load({
       }
       @container (max-width: 814px) {
         .caileme-panel .cm-toolbar {gap:6px 12px}
+        .caileme-panel .cm-support {gap:2px;}
+        .caileme-panel .cm-support a {padding-inline:6px;}
         .caileme-panel .cm-hero-illustrated .cm-detail {padding-right:123px}
         .caileme-panel .cm-sheep {width:116px;right:3px}
         .caileme-panel .cm-offer {padding:10px;}
       }
-      @container (max-width: 710px) {
+      @container (max-width: 855px) {
         .caileme-panel .cm-tabs {order:3;flex-basis:100%;}
         .caileme-panel .cm-tabs button {padding:4px 9px}
+      }
+      @container (max-width: 710px) {
         .caileme-panel .cm-shelf {grid-template-columns:minmax(0,1fr);gap:7px}
+      }
+      @container (max-width: 580px) {
+        .caileme-panel .cm-support + .cm-tools {order:4;margin-inline-start:auto;}
+        .caileme-panel .cm-tabs {flex-basis:auto;}
       }
       @container (max-width: 640px) {
         .caileme-panel .cm-layout { padding-inline:16px; }
@@ -742,6 +760,18 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // These are maintained project links, separate from the market's untrusted catalog.
+    function SupportLinks({ t }) {
+      return h('div', { className: 'cm-support' },
+        h('a', { href: projectUrl, target: '_blank', rel: 'noopener noreferrer', title: t('githubHint') },
+          h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', 'aria-hidden': true },
+            h('path', { d: 'm12 2 3.05 6.27 6.95.97-5.03 4.87L18.2 21 12 17.72 5.8 21l1.23-6.89L2 9.24l6.95-.97Z',
+              fill: '#ffcf54', stroke: '#a05a0b', strokeWidth: 1.6, strokeLinejoin: 'round' })), 'GitHub'),
+        h('a', { className: 'cm-tip', href: tipUrl, target: '_blank', rel: 'noopener noreferrer', title: t('tipHint') },
+          h('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true },
+            h('path', { d: 'M12 21C9.7 19.4 2 13.9 2 8.3A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.3C22 13.9 14.3 19.4 12 21Z' })), t('tip')));
+    }
+
     function Panel({ getLocale, subscribe, translate }) {
       const locale = useSyncExternalStore(subscribe, getLocale);
       const copy = locale === 'zh' ? zh : en;
@@ -850,6 +880,7 @@ window.__ModuleLoader__.load({
               h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title')),
               state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'report'].map(name =>
                 button(t(name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
+              h(SupportLinks, { t }),
               state ? h('div', { className: 'cm-line cm-tools' },
                 button([t('monitor'), h('i', { key: 'switch', 'aria-hidden': true })], {
                   className: 'cm-plain cm-toggle', role: 'switch', 'aria-checked': state.monitoring, disabled: busy,

@@ -1,6 +1,8 @@
 {
   "name": "dsh-caileme",
-  "version": "0.3.1",
+  "version": "0.3.2",
+  "homepage": "https://github.com/Azhu9701/dsh-caileme",
+  "repository": { "type": "git", "url": "git+https://github.com/Azhu9701/dsh-caileme.git" },
   "private": true,
   "description": "CaiLeMe public AI welfare radar for DeepSeek Harness",
   "type": "module",
