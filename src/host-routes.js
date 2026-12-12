@@ -1,5 +1,8 @@
+import { openSiliconFlowPreset } from './magpie.js';
+
 const actionErrors = new Map([
   ['INVALID_INPUT', 400], ['RECORD_NOT_FOUND', 404], ['INVALID_TRANSITION', 409],
+  ['PRIOR_VOUCHER', 409], ['PROVIDER_IN_USE', 409],
   ['CAMPAIGN_UNVERIFIED', 409], ['BASELINE_ALREADY_RECORDED', 409], ['LEDGER_CORRUPT', 503], ['storage_unavailable', 503],
 ]);
 
@@ -23,7 +26,7 @@ async function readAction(req) {
   }
 }
 
-export function registerWelfareRoutes(ctx, welfare) {
+export function registerWelfareRoutes(ctx, welfare, openPreset = openSiliconFlowPreset) {
   const routes = [
     { path: '/api/caileme/state', method: 'GET' },
     { path: '/api/caileme/action', method: 'POST' },
@@ -45,8 +48,25 @@ export function registerWelfareRoutes(ctx, welfare) {
           }
         }
         try {
-          const result = method === 'GET' ? await welfare.snapshot() : await welfare.action(await readAction(req));
-          return send(res, 200, result);
+          if (method === 'GET') return send(res, 200, await welfare.snapshot());
+          const input = await readAction(req);
+          if (input?.action === 'open_preset') {
+            const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress);
+            if (!local || !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(req.headers.host)) {
+              return send(res, 403, { error: 'local_only' });
+            }
+            if (typeof input.recordId !== 'string' || Object.keys(input).length !== 2) {
+              return send(res, 400, { error: 'INVALID_INPUT' });
+            }
+            const state = await welfare.snapshot();
+            const record = state.records.find(item => item.id === input.recordId);
+            const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+            if (record?.status !== 'credited' || record.expiresOn < today || record.remainingTenThousandths === 0) {
+              return send(res, 409, { error: 'INVALID_TRANSITION' });
+            }
+            return send(res, 200, { preset: await openPreset() });
+          }
+          return send(res, 200, await welfare.action(input));
         } catch (error) {
           const status = actionErrors.get(error?.code);
           return send(res, status ?? 500, { error: status ? error.code : 'operation_failed' });

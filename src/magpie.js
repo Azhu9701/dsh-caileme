@@ -1,9 +1,29 @@
 import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
+
+// Only the local, owner-operated panel can ask the OS to open this fixed preset.
+// No URL, command, token, or arbitrary executable comes from the browser.
+export async function openSiliconFlowPreset({ platform = process.platform, execute = run } = {}) {
+  const providerId = `siliconflow-clm-${randomBytes(4).toString('hex')}`;
+  const url = `magpie://import?preset=siliconflow&region=cn&id=${providerId}&name=SiliconFlow%20CaiLeMe`;
+  const launch = {
+    darwin: ['/usr/bin/open', ['-b', 'com.yetone.magpie', url]],
+    linux: ['/usr/bin/xdg-open', [url]],
+    win32: ['rundll32.exe', ['url.dll,FileProtocolHandler', url]],
+  }[platform];
+  if (!launch) return { status: 'preset_unavailable' };
+  try {
+    await execute(...launch, { timeout: 6000, maxBuffer: 8192, windowsHide: true });
+    return { status: 'preset_requested', providerId };
+  } catch {
+    return { status: 'preset_unavailable' };
+  }
+}
 
 async function readStatus() {
   const options = { timeout: 3000, maxBuffer: 32768 };

@@ -1,6 +1,6 @@
 {
   "name": "dsh-caileme",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "CaiLeMe public AI welfare radar for DeepSeek Harness",
   "type": "module",

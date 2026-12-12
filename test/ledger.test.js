@@ -15,6 +15,12 @@ const [{ id }] = claim.records;
 const credit = { action: 'record_credit', id, availableAfter: 2, issuedOn: '2026-12-12', expiresOn: '2027-06-10' };
 const credited = applyClaimAction(claim, credit, now());
 const usage = { action: 'record_usage', id, remaining: '15.9888', cashPaid: '0.0000' };
+const details = { issuedOn: credit.issuedOn, expiresOn: credit.expiresOn, confirmed: true };
+const imported = { action: 'import_existing', accountAlias: start.accountAlias, ...details };
+const confirm = { action: 'confirm_voucher', id, ...details };
+const handoff = { action: 'begin_handoff', accountAlias: start.accountAlias };
+const submitted = { action: 'mark_submitted', id };
+const revoke = { action: 'revoke', id };
 
 async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), 'caileme-ledger-'));
@@ -135,6 +141,142 @@ test('requires exactly one new voucher and dates 180 calendar days apart', () =>
     { code: 'INVALID_TRANSITION' });
 });
 
+test('imports a checked existing voucher once and preserves usage and historical evidence on revocation', async t => {
+  const { file } = await fixture(t);
+  const ledger = createLedger({ file, now });
+  const existing = await ledger.update(state => applyClaimAction(state, imported, now()));
+  assert.deepEqual(existing.records, [{
+    id, accountAlias: 'home-lab', status: 'credited', availableBefore: null, existing: true,
+    issuedOn: details.issuedOn, expiresOn: details.expiresOn, updatedAt: new Date(now()).toISOString(),
+  }]);
+  const used = await ledger.update(state => applyClaimAction(state, usage, now()));
+  assert.equal(applyClaimAction(used, { ...imported, accountAlias: ' HOME-LAB ' }, now() + 1000), used);
+  assert.deepEqual(summarizeLedger(used.records), {
+    confirmedCreditMinor: 0, existingCreditMinor: 1600, confirmedUsedTenThousandths: 112,
+    confirmedCashPaidTenThousandths: 0, netSavingsMinor: null,
+  });
+  const changed = { ...imported, issuedOn: '2026-12-11', expiresOn: '2027-06-09' };
+  for (const input of [changed, confirm, submitted]) {
+    assert.throws(() => applyClaimAction(used, input, now()), { code: 'INVALID_TRANSITION' });
+  }
+  const revoked = await ledger.update(state => applyClaimAction(state, revoke, now()));
+  assert.deepEqual(await createLedger({ file }).read(), revoked);
+  assert.deepEqual(summarizeLedger(revoked.records), summarizeLedger(used.records));
+  for (const input of [imported, confirm, usage, credit, submitted]) {
+    assert.throws(() => applyClaimAction(revoked, input, now()), { code: 'INVALID_TRANSITION' });
+  }
+  for (const input of [start, handoff]) {
+    assert.throws(() => applyClaimAction(revoked, input, now()), { code: 'BASELINE_ALREADY_RECORDED' });
+  }
+});
+
+test('marking an old pending record submitted is idempotent and does not establish credit', async t => {
+  const { file } = await fixture(t);
+  const ledger = createLedger({ file, now });
+  await writeFile(file, JSON.stringify(claim));
+  const pending = await ledger.update(state => applyClaimAction(state, submitted, now() + 1000));
+  assert.equal(pending.records[0].status, 'manual_action_required');
+  assert.equal(pending.records[0].submittedAt, new Date(now() + 1000).toISOString());
+  assert.equal(applyClaimAction(pending, submitted, now() + 2000), pending);
+  assert.equal(applyClaimAction(pending, start, now() + 2000), pending);
+  assert.deepEqual(summarizeLedger(pending.records), summarizeLedger([]));
+  assert.throws(() => applyClaimAction(pending, usage, now()), { code: 'INVALID_TRANSITION' });
+  assert.throws(() => applyClaimAction(pending, imported, now()), { code: 'BASELINE_ALREADY_RECORDED' });
+  const legacy = applyClaimAction(pending, credit, now() + 2000);
+  assert.equal(legacy.records[0].availableAfter, 2);
+  const confirmed = await ledger.update(state => applyClaimAction(state, confirm, now() + 2000));
+  assert.equal(confirmed.records[0].submittedAt, pending.records[0].submittedAt);
+  assert.equal(confirmed.records[0].availableBefore, 1);
+  assert.equal(confirmed.records[0].voucherConfirmed, true);
+  assert.equal(Object.hasOwn(confirmed.records[0], 'availableAfter'), false);
+  assert.equal(applyClaimAction(confirmed, confirm, now() + 3000), confirmed);
+  assert.throws(() => applyClaimAction(confirmed, credit, now()), { code: 'INVALID_TRANSITION' });
+  assert.throws(() => applyClaimAction(credited, confirm, now()), { code: 'INVALID_TRANSITION' });
+  assert.deepEqual(summarizeLedger(confirmed.records), summarizeLedger(credited.records));
+  const mixed = applyClaimAction(confirmed, { ...imported, accountAlias: 'second' }, now());
+  assert.equal(summarizeLedger(mixed.records).confirmedCreditMinor, 1600);
+  assert.equal(summarizeLedger(mixed.records).existingCreditMinor, 1600);
+});
+
+test('handoff creates a single pending record with no invented counts, then requires voucher evidence', async t => {
+  const { file } = await fixture(t);
+  const ledger = createLedger({ file, now });
+  const begin = state => applyClaimAction(state, handoff, now());
+  const first = ledger.update(begin);
+  await assert.rejects(createLedger({ file, now }).update(begin), { code: 'BASELINE_ALREADY_RECORDED' });
+  const pending = await first;
+  assert.deepEqual(pending.records, [{
+    id, accountAlias: 'home-lab', status: 'manual_action_required', availableBefore: null,
+    submittedAt: new Date(now()).toISOString(), updatedAt: new Date(now()).toISOString(),
+  }]);
+  assert.deepEqual(summarizeLedger(pending.records), summarizeLedger([]));
+  assert.equal(applyClaimAction(pending, submitted, now()), pending);
+  assert.throws(() => applyClaimAction(pending, { ...credit, availableAfter: 1 }, now()), { code: 'INVALID_INPUT' });
+  const earlier = applyClaimAction(pending, imported, now());
+  assert.equal(earlier.records[0].existing, true);
+  assert.equal(earlier.records[0].submittedAt, pending.records[0].submittedAt);
+  assert.equal(summarizeLedger(earlier.records).confirmedCreditMinor, 0);
+  const confirmed = await ledger.update(state => applyClaimAction(state, confirm, now()));
+  assert.equal(confirmed.records[0].voucherConfirmed, true);
+  assert.equal(confirmed.records[0].availableBefore, null);
+  assert.equal(Object.hasOwn(confirmed.records[0], 'availableAfter'), false);
+  assert.deepEqual(summarizeLedger(confirmed.records), summarizeLedger(credited.records));
+  const revoked = applyClaimAction(pending, revoke, now());
+  assert.deepEqual(summarizeLedger(revoked.records), summarizeLedger([]));
+  for (const state of [claim, credited, earlier, confirmed, revoked]) {
+    assert.throws(() => begin(state), { code: 'BASELINE_ALREADY_RECORDED' });
+  }
+});
+
+test('explicit confirmation, valid campaign dates and exact action fields are required', () => {
+  for (const input of [imported, confirm]) {
+    const state = input === imported ? empty : claim;
+    const { confirmed, ...missing } = input;
+    assert.throws(() => applyClaimAction(state, missing, now()), { code: 'INVALID_INPUT' });
+    for (const changes of [
+      { confirmed: false }, { confirmed: 1 }, { confirmed: 'true' }, { amountMinor: 1600 }, { availableAfter: 2 },
+      { expiresOn: '2027-06-09' }, { issuedOn: '2026-02-30', expiresOn: '2026-08-29' },
+      { issuedOn: '2025-12-12', expiresOn: '2026-06-10' }, { issuedOn: '2026-12-13', expiresOn: '2027-06-11' },
+    ]) {
+      assert.throws(() => applyClaimAction(state, { ...input, ...changes }, now()), { code: 'INVALID_INPUT' });
+    }
+  }
+  for (const input of [{ ...imported, accountAlias: 'sk-not-allowed' }, { ...handoff, accountAlias: 'bad name' },
+    { ...handoff, availableBefore: null }, { ...submitted, submittedAt: '2026' }, { ...confirm, id: 1 }]) {
+    assert.throws(() => applyClaimAction(claim, input, now()), { code: 'INVALID_INPUT' });
+  }
+});
+
+test('rejects corrupt combinations of legacy counts, voucher confirmations and pending metadata', async t => {
+  const { file } = await fixture(t);
+  const ledger = createLedger({ file, now });
+  for (const record of [
+    { ...claim.records[0], availableBefore: null }, { ...claim.records[0], submittedAt: 'invalid' },
+    { ...claim.records[0], submittedAt: new Date(now() + 1).toISOString() },
+    { ...claim.records[0], voucherConfirmed: true }, { ...claim.records[0], existing: true },
+    { ...credited.records[0], availableBefore: null, availableAfter: 1 }, { ...credited.records[0], existing: false },
+    { ...credited.records[0], voucherConfirmed: true }, { ...applyClaimAction(empty, imported, now()).records[0], availableBefore: 0 },
+    { ...applyClaimAction(claim, confirm, now()).records[0], voucherConfirmed: false },
+  ]) {
+    await writeFile(file, JSON.stringify({ ...empty, records: [record] }));
+    await assert.rejects(ledger.read(), { code: 'LEDGER_CORRUPT' });
+  }
+});
+
+test('bound catalog state reopens only with a matching credited record and clears on revocation', async t => {
+  const { file } = await fixture(t);
+  const ledger = createLedger({ file, now });
+  const resource = { recordId: id, status: 'catalog_visible', providerId: 'siliconflow-2', modelIds: ['siliconflow-2/model'] };
+  const bound = await ledger.update(() => ({ ...credited, resource }));
+  assert.deepEqual((await createLedger({ file }).read()).resource, resource);
+  for (const state of [empty, claim, applyClaimAction(credited, revoke, now())]) {
+    await assert.rejects(ledger.update(() => ({ ...state, resource })), { code: 'INVALID_INPUT' });
+  }
+  assert.deepEqual(await ledger.read(), bound);
+  await ledger.update(state => applyClaimAction(state, revoke, now()));
+  assert.equal((await ledger.read()).resource, null);
+});
+
 test('keeps exact cumulative use and prior evidence after local revocation', () => {
   assert.throws(() => applyClaimAction(claim, usage, now()), { code: 'INVALID_TRANSITION' });
   assert.equal(summarizeLedger(credited.records).confirmedUsedTenThousandths, null);
@@ -145,7 +287,8 @@ test('keeps exact cumulative use and prior evidence after local revocation', () 
   assert.equal(used.records[0].remainingTenThousandths, 159888);
   assert.equal(used.records[0].cashPaidTenThousandths, 0);
   assert.deepEqual(summarizeLedger(used.records), {
-    confirmedCreditMinor: 1600, confirmedUsedTenThousandths: 112, confirmedCashPaidTenThousandths: 0, netSavingsMinor: null,
+    confirmedCreditMinor: 1600, existingCreditMinor: 0, confirmedUsedTenThousandths: 112,
+    confirmedCashPaidTenThousandths: 0, netSavingsMinor: null,
   });
   for (const remaining of [15, '1e-4', '15.98880', '16.0001', '15.9889', '-1']) {
     assert.throws(() => applyClaimAction(used, { ...usage, remaining }, now()), { code: 'INVALID_INPUT' });
@@ -161,6 +304,7 @@ test('keeps exact cumulative use and prior evidence after local revocation', () 
   assert.throws(() => applyClaimAction(revoked, usage, now()), { code: 'INVALID_TRANSITION' });
   assert.throws(() => applyClaimAction(revoked, start, now()), { code: 'BASELINE_ALREADY_RECORDED' });
   assert.deepEqual(summarizeLedger(applyClaimAction(claim, { action: 'revoke', id }, now()).records), {
-    confirmedCreditMinor: 0, confirmedUsedTenThousandths: null, confirmedCashPaidTenThousandths: null, netSavingsMinor: null,
+    confirmedCreditMinor: 0, existingCreditMinor: 0, confirmedUsedTenThousandths: null,
+    confirmedCashPaidTenThousandths: null, netSavingsMinor: null,
   });
 });

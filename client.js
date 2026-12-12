@@ -98,6 +98,75 @@ window.__ModuleLoader__.load({
       unknown: 'Unknown', missing: 'Unrecorded',
     };
 
+    Object.assign(zh, {
+      scan: '一键发现福利', rescan: '重新扫描', monitor: '每日监测', first: '发现福利', second: '核对到账', third: '接入 Magpie',
+      discoverTitle: '今天有哪些 AI 福利？', discoverHint: '查询公开来源和官方规则。无需登录，不会自动领券或调用模型。',
+      more: '更多福利', leads: '待核对', verifiedCount: '已核对', showMore: '展开全部线索', less: '收起线索', rule: '查看规则', source: '查看来源',
+      voucher: '通用代金券', offerName: '硅基流动 · 认证奖励券', qualified: '需实名认证，每个账号限领一次。领券后 180 天内有效。',
+      go: '去官网领取 ↗', already: '已领过，核对到账', viewLedger: '查看官方券列表 ↗', reopen: '重新打开活动页 ↗',
+      review: '请先在「余额充值 → 代金券」核对本次新增的认证奖励券。结果不明时只查券，不重复领。',
+      historical: '已有券单独记录，不计入本次新增到账。请按官方券面填写起始日期。', historicalTitle: '核对已有券',
+      newVoucher: '我已在同一账号的券列表看到本次新增的 ¥16 认证奖励券，日期与券面一致。',
+      oldVoucher: '我已在同一账号的券列表看到这张 ¥16 认证奖励券，日期与券面一致。',
+      saveCheck: '确认到账并检查 Magpie', saveExisting: '记录已有券并检查 Magpie', other: '切换账号', aliasDefault: '主账号',
+      claimFallback: '若领取页没有打开，可重新打开活动页。若已经点击领取，请先查券。',
+      missingRules: '暂时无法确认活动规则，先查看官方公告。', verifyAgain: '重新核对',
+      existingTotal: '已有券面额', reportedCredit: '本次新增到账', records: '我的记录', onlyOld: '这是已有券',
+      catalogMatched: '已找到 Magpie 模型', catalogTip: '请确认 Magpie 使用的是领券账号。此处只核对目录，不会发送模型请求。',
+      openPreset: '打开 Magpie 配置 ↗', manualPreset: '在 Magpie 的「提供商」选择 SiliconFlow，使用领券账号的密钥。',
+      presetRequested: '请在 Magpie 填入密钥并保存，然后返回检查目录。', keyPage: '官网创建密钥 ↗',
+      chooseSource: '使用其他来源', check: '检查模型目录', recheck: '重新检查', viewRecords: '查看记录',
+      local_only: '请从本机打开 Magpie 设置。', presetsFailed: '未能打开 Magpie，请手动选择 SiliconFlow 预设。',
+      risk: '券用尽后平台可能扣充值余额，请按需启用模型。', expired: '这张券已过期，仅保留历史记录。', exhausted: '这张券已用完。',
+      selectAccount: '使用哪一个账号？', newAccount: '另一个账号', useThis: '继续办理', close: '返回', account: '账号',
+      claimBrief: '官网手动领取，回到这里核对到账。', detail: '来源与监测时间',
+      checked: '已核对到账', prior: '已有券', recorded: '已保存记录', scanning: '正在核对 3 个公开来源…',
+      scanDone: '扫描完成', openAccount: '核对账号', moreModels: '查看模型', startOver: '返回福利雷达',
+      noHistory: '领券进度和到账记录会保存在这里。', chooseAlias: '账户别名用于区分本机记录，无需填写真实账号。',
+      verifyVoucher: '核对认证奖励券', noAccess: '未读取到活动规则', continueClaim: '继续核对',
+      modelHelp: '在 DSH 的模型选择器中选择对应的 Magpie 模型。', goBilling: '查看官方账单 ↗',
+      balanceTitle: '核对用量', retryLoad: '重新读取', noExpiry: '请核对券面日期',
+      PRIOR_VOUCHER: '券面日期早于本次办理，请按已有券记录。', PROVIDER_IN_USE: '此来源已用于其他账号，请换一个来源。',
+      keepSource: '确认是领券账号', sourcePicked: '已选用此来源', addSource: '为此账号配置新来源',
+      revokedGuide: '本期已撤销此账号的记录。可切换账号查看其他福利。',
+      revokeQuestion: '撤销后本期无法用同一别名重建。官网的券和 Magpie 配置会保留。',
+      existingSource: '已填过，检查已有来源', changeVoucher: '改为记录已有券',
+    });
+    Object.assign(en, {
+      scan: 'Find AI offers', rescan: 'Scan again', monitor: 'Daily scan', first: 'Discover', second: 'Verify credit', third: 'Connect Magpie',
+      discoverTitle: 'Find AI offers for today', discoverHint: 'Check public sources and official rules. No sign-in, claims or model calls.',
+      more: 'More offers', leads: 'Unverified', verifiedCount: 'Checked', showMore: 'Show all leads', less: 'Show fewer', rule: 'Official rules', source: 'Source',
+      voucher: 'General voucher', offerName: 'SiliconFlow · Verification voucher', qualified: 'Identity verification required. Once per account, valid for 180 days.',
+      go: 'Claim on site ↗', already: 'Verify an existing voucher', viewLedger: 'View official vouchers ↗', reopen: 'Reopen campaign ↗',
+      review: 'Check the new verification voucher under Balance Recharge → Vouchers. If unsure, check the list before trying again.',
+      historical: 'Existing vouchers are tracked separately. Enter the start date shown on your voucher.', historicalTitle: 'Check an existing voucher',
+      newVoucher: 'I verified a new ¥16 verification voucher on the same account, including the dates shown.',
+      oldVoucher: 'I verified this ¥16 voucher on the same account, including the dates shown.',
+      saveCheck: 'Confirm and check Magpie', saveExisting: 'Save and check Magpie', other: 'Switch account', aliasDefault: 'main',
+      claimFallback: 'If the page did not open, reopen it. If you already claimed, check the voucher list first.',
+      missingRules: 'The campaign could not be confirmed. Review the official terms.', verifyAgain: 'Check again',
+      existingTotal: 'Existing vouchers', reportedCredit: 'New credit', records: 'My records', onlyOld: 'This voucher was already issued',
+      catalogMatched: 'Found models in Magpie', catalogTip: 'Verify the voucher account in Magpie. Only the catalog was checked. No model request was sent.',
+      openPreset: 'Open Magpie setup ↗', manualPreset: 'In Magpie Providers choose SiliconFlow. Use a key from the voucher account.',
+      presetRequested: 'Save the key in Magpie, then return to check the catalog.', keyPage: 'Create key on site ↗',
+      chooseSource: 'Use another provider', check: 'Check catalog', recheck: 'Check again', viewRecords: 'View records',
+      local_only: 'Open Magpie settings on the host computer.', presetsFailed: 'Could not open Magpie. Select the SiliconFlow preset manually.',
+      risk: 'Usage may draw from your paid balance when vouchers run out.', expired: 'This voucher has expired.', exhausted: 'This voucher is spent.',
+      selectAccount: 'Choose an account', newAccount: 'Another account', useThis: 'Continue', close: 'Back', account: 'Account',
+      claimBrief: 'Claim on the official site, then return to verify.', detail: 'Sources and monitoring',
+      checked: 'Credit verified', prior: 'Existing voucher', recorded: 'Record saved', scanning: 'Checking three public sources…',
+      scanDone: 'Scan complete', openAccount: 'Check account', moreModels: 'View models', startOver: 'Back to radar',
+      noHistory: 'Your claims and verified vouchers will appear here.', chooseAlias: 'Use a local nickname, not your real account identifier.',
+      verifyVoucher: 'Verify the reward voucher', noAccess: 'Rules unavailable', continueClaim: 'Continue verification',
+      modelHelp: 'Select the corresponding Magpie model in DSH.', goBilling: 'Official bill ↗',
+      balanceTitle: 'Record usage', retryLoad: 'Reload', noExpiry: 'Check the voucher dates',
+      PRIOR_VOUCHER: 'This voucher predates the current claim. Record it as existing.', PROVIDER_IN_USE: 'This provider belongs to another account. Choose another source.',
+      keepSource: 'Confirm voucher account', sourcePicked: 'Source selected', addSource: 'Set up a separate provider',
+      revokedGuide: 'This account record is revoked for this campaign. Switch to another account to continue.',
+      revokeQuestion: 'This alias cannot be reused for this campaign. The voucher and Magpie setup will remain.',
+      existingSource: 'Already set up? Check existing provider', changeVoucher: 'Record as existing',
+    });
+
     const styles = `
       .caileme-panel {
         flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; overflow: auto;
@@ -138,6 +207,58 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-tag { border-radius: 6px; padding: 2px 7px; background: var(--dsw-alias-card-tile-fill); }
       .caileme-panel dd { margin: 2px 0 0; }
       .caileme-panel .cm-progress { display: block; width: 100%; height: 4px; accent-color: var(--dsw-alias-link); }
+      .caileme-panel { container-type: inline-size; font-variant-numeric: tabular-nums; scroll-padding-top: 20px; }
+      .caileme-panel .cm-layout { max-width: 934px; padding-top: 18px; }
+      .caileme-panel .cm-header { position: static; padding: 4px 0; border: none; margin-bottom: 6px; }
+      .caileme-panel .cm-card, .caileme-panel .cm-ticket { border-radius: 16px; }
+      .caileme-panel .cm-muted, .caileme-panel dt { font-size: 13px; }
+      .caileme-panel .cm-small { font-size: 12px; }
+      .caileme-panel .cm-line > *, .caileme-panel .cm-stack > * { min-width: 0; }
+      .caileme-panel .cm-stack, .caileme-panel .cm-grid { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+      .caileme-panel .cm-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); }
+      .caileme-panel button { padding: 5px 13px; border-color:var(--dsw-alias-border-l3); font-weight:500; }
+      .caileme-panel button:active { transform: translateY(1px); }
+      .caileme-panel .cm-primary { padding: 7px 16px; border-color: transparent; }
+      .caileme-panel .cm-plain, .caileme-panel .cm-tabs button { background:transparent; border:0; padding-inline:4px; }
+      .caileme-panel .cm-tabs { display:flex; gap:clamp(10px,3vw,26px); flex-wrap:wrap; border-bottom:1px solid var(--dsw-alias-border-l2); margin:12px 0 22px; }
+      .caileme-panel .cm-tabs button { border-radius:0; padding:9px 0 12px; color:var(--dsw-alias-label-secondary); }
+      .caileme-panel .cm-tabs [aria-pressed=true] { color:inherit; font-weight:600; box-shadow:inset 0 -2px currentColor; }
+      .caileme-panel .cm-ticket { display:grid; grid-template-columns: minmax(128px,19%) minmax(0,1fr); border:1px solid var(--dsw-alias-border-l2); overflow:hidden; }
+      .caileme-panel .cm-stub { display:grid; justify-items:center; align-content:center; gap:5px; padding:22px 8px; background:color-mix(in srgb,var(--dsw-alias-link) 9%,var(--dsw-alias-bg-layer-1)); border-inline-end:1px dashed var(--dsw-alias-border-l3); }
+      .caileme-panel .cm-stub strong { font-size:42px; letter-spacing:-1.4px; line-height:1.2; font-weight:640; }
+      .caileme-panel .cm-stub small { font-size:22px; margin-right:3px; }
+      .caileme-panel .cm-detail { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:22px 26px; }
+      .caileme-panel .cm-steps { display:flex; flex-wrap:wrap; align-items:center; list-style:none; padding:0; gap:8px 12px; }
+      .caileme-panel .cm-steps li { margin:0; display:flex; align-items:center; gap:8px; }
+      .caileme-panel .cm-steps li+li:before { content:''; width:22px; height:1px; background:var(--dsw-alias-border-l3); }
+      .caileme-panel .cm-steps [aria-current=step] { color:var(--dsw-alias-label-primary); font-weight:600; }
+      .caileme-panel .cm-steps .cm-pass { color:var(--dsw-alias-link); }
+      .caileme-panel .cm-leads { margin-top:12px; }
+      .caileme-panel .cm-offer { display:flex; gap:14px; align-items:center; min-height:68px; border-bottom:1px solid var(--dsw-alias-border-l1); padding:8px 0; }
+      .caileme-panel .cm-offer > div { flex:1; }
+      .caileme-panel .cm-logo { width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--dsw-alias-border-l2); border-radius:10px; font-weight:600; font-size:12px; }
+      .caileme-panel a { text-decoration:none; font-weight:500; }
+      .caileme-panel a:hover { text-decoration:underline; }
+      .caileme-panel .cm-toggle { display:inline-flex; align-items:center; gap:8px; }
+      .caileme-panel .cm-toggle i { display:block; padding:3px; width:30px; box-sizing:border-box; background:var(--dsw-alias-border-l3); border-radius:14px; }
+      .caileme-panel .cm-toggle i:after { content:''; display:block; width:12px; height:12px; border-radius:50%; background:var(--dsw-alias-label-secondary); }
+      .caileme-panel .cm-toggle[aria-checked=true] i { background:var(--dsw-alias-link); }
+      .caileme-panel .cm-toggle[aria-checked=true] i:after { margin-left:auto; background:var(--dsw-alias-bg-layer-1); }
+      .caileme-panel .cm-check { display:flex; align-items:flex-start; gap:8px; cursor:pointer; }
+      .caileme-panel .cm-check input { width:17px; height:17px; min-height:0; flex:none; margin:2px 0; accent-color:var(--dsw-alias-link); }
+      .caileme-panel summary { cursor:pointer; padding:5px 0; }
+      .caileme-panel .cm-report dd { font-size:20px; font-weight:600; }
+      .caileme-panel .cm-report dd:last-child { overflow-wrap:anywhere; }
+      @container (max-width: 640px) {
+        .caileme-panel .cm-layout { padding-inline:16px; }
+        .caileme-panel .cm-ticket { grid-template-columns:minmax(0,1fr); }
+        .caileme-panel .cm-stub { display:flex; align-items:center; padding:10px 18px; gap:12px; border:0; border-bottom:1px dashed var(--dsw-alias-border-l3); }
+        .caileme-panel .cm-stub strong { font-size:30px; }
+        .caileme-panel .cm-detail { padding:16px; }
+        .caileme-panel .cm-steps li+li:before, .caileme-panel .cm-logo { display:none; }
+        .caileme-panel .cm-steps { gap:6px 10px; font-size:12px; }
+        .caileme-panel .cm-offer { gap:10px; }
+      }
     `;
 
     function trustedUrl(value) {
@@ -149,7 +270,7 @@ window.__ModuleLoader__.load({
           'mozhenzhen.com': /^\/wool(?:\/[a-z0-9][a-z0-9-]{0,79})?\/?$/,
           'developers.cloudflare.com': /^\/workers-ai\/platform\/pricing\/$/,
           'www.siliconflow.cn': /^\/developer-talk\/od7wj9rr23p95uhihmhrombp$/,
-          'cloud.siliconflow.cn': /^\/$/,
+          'cloud.siliconflow.cn': /^\/(?:me\/(?:expensebill|bills|account\/ak|campaigns\/real-name))?$/,
         };
         return Object.hasOwn(paths, url.hostname) && paths[url.hostname].test(url.pathname) ? url : null;
       } catch (_error) {
@@ -214,79 +335,221 @@ window.__ModuleLoader__.load({
       return /^(?:sk|ak|sf|token|key|gh[pousr]|github[-_]pat)[-_]/i.test(id) || /[a-z0-9]{24,}/i.test(id);
     }
 
-    function Radar({ state, t, locale, run, busy }) {
-      const { lastScan, monitoring, nextScanAt, monitorError } = state;
-      return h('section', { className: 'cm-card cm-stack', 'aria-labelledby': 'cm-radar-title' },
-        h('div', { className: 'cm-line cm-between' },
-          h('h2', { id: 'cm-radar-title' }, t('radar')),
+    const site = 'https://cloud.siliconflow.cn/me/';
+    const campaign = `${site}campaigns/real-name`;
+    const ledgerUrl = `${site}expensebill`;
+    const offerId = 'siliconflow-cn-verified';
+    const today = () => new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    function expiresOn(issuedOn) {
+      const time = Date.parse(issuedOn);
+      return /^2026-\d\d-\d\d$/.test(issuedOn) && Number.isFinite(time)
+        ? new Date(time + 180 * 86400_000).toISOString().slice(0, 10) : '';
+    }
+
+    function Steps({ step, t }) {
+      return h('ol', { className: 'cm-steps cm-muted' }, ['first', 'second', 'third'].map((key, index) =>
+        h('li', { key, className: step > index ? 'cm-pass' : '', 'aria-current': step === index ? 'step' : undefined },
+          `${step > index ? '✓' : index + 1} ${t(key)}`)));
+    }
+
+    function Verify({ record, alias, historical, t, busy, submit, changeMode, back }) {
+      const [date, setDate] = useState(historical ? '' : today());
+      const [confirmed, setConfirmed] = useState(false);
+      const end = expiresOn(date);
+      const earlier = !historical && date && record?.availableBefore === null && record.submittedAt &&
+        date < new Date(Date.parse(record.submittedAt) + 8 * 3600_000).toISOString().slice(0, 10);
+      return h('form', { className: 'cm-stack', onSubmit: event => {
+        event.preventDefault();
+        if (!confirmed || busy || !date || !end || earlier) return;
+        const evidence = { issuedOn: date, expiresOn: end, confirmed };
+        void submit(historical ? 'import_existing' : 'confirm_voucher', historical
+          ? { ...evidence, accountAlias: alias } : { ...evidence, id: record.id });
+      } },
+      h('h2', null, t(historical ? 'historicalTitle' : 'verifyVoucher')),
+      h('p', { className: 'cm-muted' }, t(historical ? 'historical' : 'review')),
+      h('div', { className: 'cm-line' }, link(ledgerUrl, t('viewLedger')),
+        !historical && record.availableBefore === null && button(t('onlyOld'), { className: 'cm-plain', disabled: busy, onClick: () => { setConfirmed(false); changeMode(); } })),
+      h('div', { className: 'cm-grid' },
+        field(t('issued'), 'issuedOn', { type: 'date', min: '2026-01-15', max: today() < '2026-12-31' ? today() : '2026-12-31',
+          value: date, onChange: e => { setDate(e.target.value); setConfirmed(false); } }),
+        h('label', null, t('expiry'), h('input', { readOnly: true, value: end || '—' }))),
+      earlier && h('p', { role: 'alert' }, t('PRIOR_VOUCHER'), ' ', button(t('changeVoucher'), { onClick: () => { setConfirmed(false); changeMode(); } })),
+      !earlier && h('label', { className: 'cm-check cm-muted' }, h('input', { type: 'checkbox', checked: confirmed, required: true,
+        onChange: e => setConfirmed(e.target.checked) }), t(historical ? 'oldVoucher' : 'newVoucher')),
+      h('div', { className: 'cm-line' }, !earlier && button(t(historical ? 'saveExisting' : 'saveCheck'), { type: 'submit', className: 'cm-primary', disabled: busy }),
+        historical && button(t('close'), { className: 'cm-plain', onClick: () => { setConfirmed(false); back(); }, disabled: busy })),
+      !historical && h('details', null, h('summary', { className: 'cm-muted' }, t('claimFallback')), link(campaign, t('reopen'))));
+    }
+
+    function Resource({ record, resource, run, t, busy, locale, viewRecords }) {
+      const [source, setSource] = useState(resource?.providerId ?? record?.providerId ?? 'siliconflow');
+      const [preset, setPreset] = useState(null);
+      const [editing, setEditing] = useState(false);
+      const visible = resource?.status === 'catalog_visible' && resource.providerId === source && resource.modelIds?.length > 0;
+      const selected = visible && record?.providerId === source;
+      const inactive = record && (record.expiresOn < today() || record.remainingTenThousandths === 0);
+      const unavailable = inactive ? t(record.expiresOn < today() ? 'expired' : 'exhausted') : null;
+      const check = async (id = source) => {
+        const next = await run('check_resource', { providerId: id.trim(), ...(record && { recordId: record.id }) });
+        if (next) { setEditing(false); setPreset(null); setSource(next.resource.providerId); }
+      };
+      useEffect(() => {
+        if (preset !== 'preset_requested' || !record || inactive) return undefined;
+        let timer;
+        const returned = () => {
+          if (document.visibilityState === 'hidden' || editing) return;
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => void check(), 550);
+        };
+        window.addEventListener('focus', returned);
+        document.addEventListener('visibilitychange', returned);
+        return () => {
+          window.clearTimeout(timer);
+          window.removeEventListener('focus', returned);
+          document.removeEventListener('visibilitychange', returned);
+        };
+      }, [preset, source, record?.id, inactive, editing]);
+      async function open() {
+        const result = await run('open_preset', { recordId: record.id });
+        if (!result?.preset) return;
+        setEditing(false);
+        setPreset(result.preset.status);
+        if (result.preset.providerId) setSource(result.preset.providerId);
+      }
+      return h('section', { className: 'cm-stack' },
+        h('h2', null, t(visible ? 'catalogMatched' : 'resource')),
+        record && h('div', { className: 'cm-muted' }, t(record.existing ? 'prior' : 'checked'), ' · ', t('expiry'), ' ', record.expiresOn),
+        unavailable && h('p', { role: 'status' }, unavailable),
+        visible && h('div', { className: 'cm-stack' },
+          h('p', { className: 'cm-muted' }, t(selected ? 'sourcePicked' : 'catalogTip')),
+          h('code', null, resource.modelIds[0]),
+          resource.modelIds.length > 1 && h('details', null, h('summary', null, `${t('moreModels')} · ${resource.modelIds.length}`),
+            h('ul', null, resource.modelIds.slice(1).map(id => h('li', { key: id }, h('code', null, id))))),
+          selected && !inactive && h('div', { className: 'cm-muted' }, t('modelHelp'))),
+        !visible && !preset && !editing && resource && h('p', { role: 'status' }, message(t, resource.status)),
+        !visible && !inactive && record && h('div', { className: 'cm-stack' },
+          h('p', { className: 'cm-muted' }, t(preset === 'preset_requested' ? 'presetRequested' : 'manualPreset')),
+          preset === 'preset_unavailable' && h('p', { role: 'alert' }, t('presetsFailed')),
           h('div', { className: 'cm-line' },
-            button(`${t('monitor')} · ${t(monitoring ? 'on' : 'off')}`, {
-              role: 'switch', 'aria-label': t('monitor'), 'aria-checked': monitoring, disabled: busy,
-              onClick: () => void run('set_monitoring', { enabled: !monitoring }),
-            }),
-            button(t('scan'), { className: 'cm-primary', disabled: busy, onClick: () => void run('scan') }),
-          ),
-        ),
-        h('div', { className: 'cm-line cm-muted' },
-          lastScan && h('span', null, t('lastScan'), ' · ', dateTime(lastScan.observedAt, locale, t('unknown'))),
-          monitoring && nextScanAt && h('span', null, t('nextScan'), ' · ', dateTime(nextScanAt, locale, t('unknown'))),
-          monitoring && monitorError && h('span', { className: 'cm-error' }, t('monitorError'), ' · ', message(t, monitorError)),
-        ),
-        lastScan ? h('div', { className: 'cm-stack' },
-          lastScan.sources?.length > 0 && h('div', { className: 'cm-stack' },
-            h('h3', null, t('sources')),
-            h('ul', null, lastScan.sources.map(source => {
-              const url = trustedUrl(source.url);
-              const sourceNames = {
-                'mozhenzhen.com': 'source_mozhenzhen',
-                'developers.cloudflare.com': 'source_cloudflare',
-                'www.siliconflow.cn': 'source_siliconflow',
-              };
-              const label = t(sourceNames[url?.hostname] ?? 'source_unknown');
-              return h('li', { key: source.url }, link(source.url, label) || label,
-                ' · ', message(t, source.status), ' · ', dateTime(source.observedAt, locale, t('unknown')));
-            })),
-          ),
-          lastScan.opportunities?.length > 0 ? h('ul', null, lastScan.opportunities.map(item => {
-            const knownNames = { 'cloudflare-workers-ai': 'cloudflare', 'siliconflow-cn-verified': 'claim' };
-            const titleKey = Object.hasOwn(knownNames, item.id) && knownNames[item.id];
-            const name = titleKey ? t(titleKey) : item.title || item.id;
-            const links = [...new Set([item.officialUrl, ...(item.evidenceUrls ?? [])].filter(Boolean))];
-            return h('li', { key: item.id },
-              h('div', { className: 'cm-line' }, h('strong', null, name),
-                h('span', { className: 'cm-tag' }, t(item.verificationStatus === 'verified' ? 'verified' : 'unverified'))),
-              h('div', { className: 'cm-line cm-muted' },
-                item.allocation && h('span', null, new Intl.NumberFormat(locale).format(item.allocation.amount), ' ', t('allocation')),
-                item.allocation?.resetUtc && h('span', null, t('reset'), ' ', item.allocation.resetUtc),
-                item.claimMethod === 'automatic_reset' && h('span', null, t('automatic')),
-                item.claimMethod === 'manual' && h('span', null, t('manual')),
-                item.offer && h('span', null, t('voucherValue'), ' ', currency(item.offer.amountMinor, 100, locale, t('unknown'))),
-                h('span', null, t('eligibility'))),
-              h('div', { className: 'cm-line' }, links.map(url => link(url,
-                `${t('evidence')} · ${trustedUrl(url)?.hostname ?? ''}`))),
-            );
-          })) : h('p', { className: 'cm-muted' }, t('noOpportunities')),
-        ) : h('p', { className: 'cm-muted' }, t('noScan')),
-        link('https://mozhenzhen.com/wool', t('catalog')),
-      );
+            !preset && !editing && button(t('openPreset'), { className: 'cm-primary', disabled: busy, onClick: open }),
+            link(`${site}account/ak`, t('keyPage')),
+            source !== 'siliconflow' && button(t('existingSource'), { disabled: busy, className: 'cm-plain', onClick: () => void check('siliconflow') }))),
+        h('form', { className: 'cm-stack', onSubmit: e => { e.preventDefault(); void check(); } },
+          (editing || preset) && field(t('provider'), 'providerId', { value: source, autoComplete: 'off', spellCheck: false,
+            maxLength: 48, onChange: e => { setEditing(true); setSource(e.target.value); } }),
+          h('div', { className: 'cm-line' },
+            visible && !selected && record && !inactive && button(t('keepSource'), { className: 'cm-primary', disabled: busy,
+              onClick: () => void run('confirm_provider', { id: record.id, providerId: source }) }),
+            selected && viewRecords && button(t('viewRecords'), { className: 'cm-primary', disabled: busy, onClick: viewRecords }),
+            button(t(visible ? 'recheck' : 'check'), { type: 'submit', className: !visible && preset ? 'cm-primary' : '', disabled: busy }),
+            !editing && !preset && button(t('chooseSource'), { className: 'cm-plain', disabled: busy, onClick: () => setEditing(true) }))),
+        resource?.observedAt && !editing && !preset && h('small', { className: 'cm-muted' }, resource.providerId, ' · ', dateTime(resource.observedAt, locale, t('unknown'))),
+        visible && record && !inactive && h('div', null, button(t('addSource'), { disabled: busy, className: 'cm-plain', onClick: open })),
+        h('p', { className: 'cm-muted' }, t('risk')));
     }
 
-    function ClaimPlan({ plan, t, locale }) {
-      const ready = plan.status === 'manual_action_required' && plan.ruleStatus === 'matched';
-      return h('div', { className: 'cm-stack' },
-        h('div', { className: 'cm-line cm-muted' },
-          h('span', { className: 'cm-tag' }, message(t, plan.ruleStatus)), t('eligibility'),
-          h('span', null, t('checkedAt'), ' · ', dateTime(plan.verifiedAt ?? plan.generatedAt, locale, t('unknown')))),
-        h('div', { className: 'cm-line' }, link(plan.officialRuleUrl, t('official')), link(plan.consoleUrl, t('console'))),
-        ready && plan.offer && h('dl', { className: 'cm-grid' },
-          metric(t('voucherValue'), currency(plan.offer.amountMinor, 100, locale, t('unknown'))),
-          metric(t('validFor'), plan.offer.validForDays), metric(t('publishedEnd'), plan.offer.publishedEndDate)),
-        ready ? h('ol', null, ['planStepBaseline', 'planStepClaim', 'planStepVerify'].map(key => h('li', { key }, t(key))))
-          : h('p', { className: 'cm-muted' }, t('planReview')),
-      );
+    function Guide({ state, t, locale, run, busy, selected, select, viewRecords }) {
+      const [mode, setMode] = useState('auto');
+      const [switching, setSwitching] = useState(false);
+      const [alias, setAlias] = useState(t('aliasDefault'));
+      const [localError, setLocalError] = useState('');
+      const records = state.records;
+      const active = records.filter(item => item.status !== 'revoked');
+      const record = selected === 'new' ? null : active.find(item => item.id === selected) ?? active.at(-1);
+      const name = record?.accountAlias ?? alias;
+      const revoked = !record && records.some(item => item.status === 'revoked' && item.accountAlias === name);
+      const credited = record?.status === 'credited';
+      const historical = mode === 'existing';
+      const step = credited ? 2 : record || historical ? 1 : 0;
+      const offer = state.lastScan?.opportunities.find(item => item.id === offerId);
+      const verified = offer?.verificationStatus === 'verified' && today() < '2026-12-31';
+      const scan = state.lastScan;
+      function choose(id) { select(id); setMode('auto'); setSwitching(false); setLocalError(''); }
+      async function submit(action, args) {
+        const next = await run(action, args);
+        if (!next) return;
+        const target = next.records.find(item => args.id ? item.id === args.id : item.accountAlias === name.normalize('NFKC').trim().toLowerCase());
+        if (!target) return;
+        choose(target.id);
+        if (action === 'begin_handoff') {
+          window.open(campaign, '_blank', 'noopener,noreferrer');
+        } else if (target.status === 'credited' && target.expiresOn >= today() && target.remainingTenThousandths !== 0) {
+          await run('check_resource', { recordId: target.id, providerId: target.providerId ?? 'siliconflow' });
+        }
+      }
+      return h('section', { className: 'cm-ticket', 'aria-label': t('offerName') },
+        h('div', { className: 'cm-stub' },
+          step || verified ? h('strong', null, h('small', null, '¥'), '16') : h(Icon, { size: 36 }),
+          h('span', { className: 'cm-muted' }, step || verified ? t('voucher') : t('radar')),
+          h('button', { type: 'button', disabled: busy, className: 'cm-plain cm-small', onClick: () => setSwitching(!switching),
+            'aria-expanded': switching, 'aria-label': t('other') }, `${name} ▾`)),
+        h('div', { className: 'cm-detail' },
+          h(Steps, { step, t }),
+          switching && h('div', { className: 'cm-stack' },
+            h('h2', null, t('selectAccount')),
+            h('div', { className: 'cm-line' }, ...active.map(item => button(item.accountAlias, { key: item.id, onClick: () => choose(item.id) }))),
+            h('form', { className: 'cm-stack', onSubmit: event => {
+              event.preventDefault();
+              const value = new FormData(event.currentTarget).get('alias').normalize('NFKC').trim().toLowerCase();
+              if (credentialLike(value, true)) { setLocalError('credentialLike'); return; }
+              const old = records.find(item => item.accountAlias === value);
+              if (old?.status === 'revoked') { setLocalError('BASELINE_ALREADY_RECORDED'); return; }
+              setAlias(value); choose(old?.id ?? 'new');
+            } },
+            field(t('alias'), 'alias', { maxLength: 24, autoComplete: 'off', placeholder: t('aliasDefault'), pattern: '[a-zA-Z\\p{Script=Han}][a-zA-Z0-9_\\p{Script=Han}\\-]{0,23}' }),
+            h('p', { className: 'cm-muted' }, t('chooseAlias')),
+            localError && h('p', { role: 'alert' }, t(localError)),
+            h('div', { className: 'cm-line' }, button(t('useThis'), { type: 'submit' }), button(t('cancel'), { onClick: () => setSwitching(false) })))),
+          !switching && revoked && h('div', { className: 'cm-stack' }, h('p', null, t('revokedGuide')),
+            h('div', null, button(t('other'), { className: 'cm-primary', onClick: () => setSwitching(true) }))),
+          !switching && !revoked && step === 0 && h('div', { className: 'cm-stack' },
+            h('h2', null, t(scan ? 'offerName' : 'discoverTitle')),
+            h('p', { className: 'cm-muted' }, t(!scan ? 'discoverHint' : verified ? 'qualified' : 'missingRules')),
+            h('div', { className: 'cm-line' },
+              button(t(!scan ? 'scan' : verified ? 'go' : 'verifyAgain'), { className: 'cm-primary', disabled: busy,
+                onClick: () => verified ? void submit('begin_handoff', { accountAlias: name }) : void run('scan') }),
+              button(t('already'), { className: 'cm-plain', disabled: busy, onClick: () => setMode('existing') })),
+            offer && h('div', { className: 'cm-line cm-muted' }, link(offer.officialUrl, t('official')), verified && t('claimBrief'))),
+          !switching && !revoked && step === 1 && h(Verify, { key: name, record, alias: name, historical, busy, t, submit,
+            changeMode: () => setMode('existing'), back: () => setMode('auto') }),
+          !switching && credited && h(Resource, { key: record.id, record, run, t, busy, locale, viewRecords,
+            resource: state.resource?.recordId === record.id ? state.resource : null })));
     }
 
-    function Record({ record, t, locale, run, busy }) {
+    const offerNames = {
+      'cloudflare-workers-ai': 'Cloudflare Workers AI', 'siliconflow-free': 'SiliconFlow Free', 'openrouter-free': 'OpenRouter Free',
+      'nvidia-nim': 'NVIDIA NIM', 'zhipu-flash': 'GLM Flash', 'groq-free': 'Groq Free', 'bailian-new': 'Alibaba Cloud Model Studio',
+      'modelscope-daily': 'ModelScope', 'xfyun-spark-free': 'Spark', 'rime-monthly': 'Rime', 'cerebras-new': 'Cerebras',
+    };
+    function Radar({ state, locale, t }) {
+      const [expanded, setExpanded] = useState(false);
+      const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
+      if (!scan) return null;
+      const items = scan.opportunities.filter(item => item.id !== offerId);
+      const checked = scan.opportunities.filter(item => item.verificationStatus === 'verified').length;
+      const sourceNames = { 'mozhenzhen.com': 'source_mozhenzhen', 'developers.cloudflare.com': 'source_cloudflare', 'www.siliconflow.cn': 'source_siliconflow' };
+      return h('section', { className: 'cm-leads cm-stack' },
+          h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more')),
+          h('span', { className: 'cm-muted' }, `${t('verifiedCount')} ${checked} · ${t('leads')} ${scan.opportunities.length - checked}`)),
+        h('div', null, (expanded ? items : items.slice(0, 3)).map(item => {
+          const name = Object.hasOwn(offerNames, item.id) ? offerNames[item.id] : item.id.replaceAll('-', ' ').replace(/\b[a-z]/g, c => c.toUpperCase());
+          const official = item.verificationStatus === 'verified';
+          const target = item.officialUrl ?? item.evidenceUrls?.[0];
+          const info = item.allocation ? `${new Intl.NumberFormat(locale).format(item.allocation.amount)} ${t('allocation')} · ${t('reset')} ${item.allocation.resetUtc}` : t('unverified');
+          return h('div', { className: 'cm-offer', key: item.id }, h('span', { className: 'cm-logo', 'aria-hidden': true }, name.slice(0, 2).toUpperCase()),
+            h('div', null, h('b', null, name), h('p', { className: 'cm-muted' }, info)), link(target, `${t(official ? 'rule' : 'source')} ↗`));
+        })),
+        items.length > 3 && h('div', { className: 'cm-line cm-between' }, button(expanded ? t('less') : `${t('showMore')} (${items.length})`, {
+          className: 'cm-plain', onClick: () => setExpanded(!expanded), 'aria-expanded': expanded }), link('https://mozhenzhen.com/wool', t('catalog'))),
+        monitorError && h('p', { role: 'alert' }, message(t, monitorError)),
+        h('details', { className: 'cm-muted', open: scan.sources.some(src => src.status !== 'ok') || undefined },
+          h('summary', null, t('detail'), ' · ', dateTime(scan.observedAt, locale, t('unknown'))),
+          monitoring && nextScanAt && h('p', null, t('nextScan'), ' · ', dateTime(nextScanAt, locale, t('unknown'))),
+          scan.sources.map(src => h('p', { key: src.url }, link(src.url, t(sourceNames[trustedUrl(src.url)?.hostname] ?? 'source_unknown')), ' · ',
+            message(t, src.status), ' · ', dateTime(src.observedAt, locale, t('unknown'))))));
+    }
+
+    function Record({ record, t, locale, run, busy, resume }) {
       const [confirm, setConfirm] = useState(false);
       const titleRef = useRef(null);
       const cancelRef = useRef(null);
@@ -306,34 +569,24 @@ window.__ModuleLoader__.load({
       const amount = value => currency(value, 10_000, locale, t('missing'));
       const revoked = record.status === 'revoked';
       const credited = record.status === 'credited';
-      const hasCreditEvidence = record.availableAfter !== undefined;
+      const hasCreditEvidence = Boolean(record.issuedOn);
       return h('article', { className: 'cm-record cm-stack' },
         h('div', { className: 'cm-line cm-between' },
           h('h3', { ref: titleRef, tabIndex: -1 }, record.accountAlias),
-          h('span', { className: 'cm-tag' }, t(record.status === 'manual_action_required' ? 'pending' : record.status))),
+          h('span', { className: 'cm-tag' }, t(record.status === 'manual_action_required' ? 'pending' : record.existing && credited ? 'prior' : record.status))),
         h('dl', { className: 'cm-grid' },
-          metric(t('before'), record.availableBefore), metric(t('after'), record.availableAfter ?? t('missing')),
+          Number.isInteger(record.availableBefore) && metric(t('before'), record.availableBefore),
+          Number.isInteger(record.availableAfter) && metric(t('after'), record.availableAfter),
           hasCreditEvidence && metric(t('issued'), record.issuedOn ?? t('missing')),
           hasCreditEvidence && metric(t('expiry'), record.expiresOn ?? t('missing')),
           hasCreditEvidence && metric(t('remaining'), amount(record.remainingTenThousandths)),
           hasCreditEvidence && metric(t('cash'), amount(record.cashPaidTenThousandths)),
           metric(t('updated'), dateTime(record.updatedAt, locale, t('missing')))),
-        record.status === 'manual_action_required' && h('form', { className: 'cm-stack', onSubmit: event => form(event, 'record_credit', fields => ({
-          id: record.id, availableAfter: Number(fields.get('availableAfter')),
-          issuedOn: fields.get('issuedOn'), expiresOn: fields.get('expiresOn'),
-        }), async (...args) => {
-          const ok = await run(...args);
-          if (ok) titleRef.current?.focus();
-          return ok;
-        }) },
-          h('p', { className: 'cm-muted' }, t('creditHint')),
-          h('div', { className: 'cm-grid' },
-            field(t('after'), 'availableAfter', { type: 'number', min: record.availableBefore + 1, max: record.availableBefore + 1, step: 1 }),
-            field(t('issued'), 'issuedOn', { type: 'date' }), field(t('expiry'), 'expiresOn', { type: 'date' })),
-          h('div', null, button(t('credit'), { type: 'submit', disabled: busy }))),
+        !revoked && h('div', null, button(t(credited ? 'third' : 'continueClaim'), { disabled: busy, onClick: () => resume(record.id) })),
         credited && h('form', { className: 'cm-stack', onSubmit: event => form(event, 'record_usage', fields => ({
           id: record.id, remaining: fields.get('remaining').replace(',', '.'), cashPaid: fields.get('cashPaid').replace(',', '.'),
         }), run) },
+          h('div', { className: 'cm-line' }, h('h3', null, t('balanceTitle')), link(`${site}bills`, t('goBilling'))),
           h('p', { className: 'cm-muted' }, t('usageHint')),
           h('div', { className: 'cm-grid' },
             field(t('remaining'), 'remaining', { inputMode: 'decimal', maxLength: 17, pattern: '[0-9]{1,12}(?:[.,][0-9]{1,4})?' }),
@@ -351,58 +604,12 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function Claim({ records, plan, t, locale, run, busy }) {
-      return h('section', { className: 'cm-card cm-stack', 'aria-labelledby': 'cm-claim-title' },
-        h('h2', { id: 'cm-claim-title' }, t('claim')),
-        h('p', { className: 'cm-muted' }, t('planIntro')),
-        h('div', null, button(t('plan'), { disabled: busy, onClick: () => void run('plan') })),
-        plan && h(ClaimPlan, { plan, t, locale }),
-        h('h3', null, t('baseline')),
-        h('form', { className: 'cm-stack', onSubmit: event => form(event, 'start_claim', fields => ({
-          accountAlias: fields.get('accountAlias').trim(), availableBefore: Number(fields.get('availableBefore')),
-        }), run) },
-          h('div', { className: 'cm-grid' },
-            h('div', null, field(t('alias'), 'accountAlias', {
-              autoComplete: 'off', maxLength: 24, pattern: '[A-Za-z\\p{Script=Han}][A-Za-z0-9_\\p{Script=Han}\\-]{0,23}',
-              'aria-describedby': 'cm-alias-hint',
-            }),
-              h('p', { className: 'cm-muted', id: 'cm-alias-hint' }, t('aliasHint'))),
-            h('div', null, field(t('before'), 'availableBefore', { type: 'number', min: 0, step: 1, 'aria-describedby': 'cm-before-hint' }),
-              h('p', { className: 'cm-muted', id: 'cm-before-hint' }, t('beforeHint')))),
-          h('div', null, button(t('start'), { type: 'submit', disabled: busy }))),
-        h('h3', null, t('records')),
-        records.length ? records.map(record => h(Record, { key: record.id, record, t, locale, run, busy }))
-          : h('p', { className: 'cm-muted' }, t('noRecords')),
-      );
-    }
-
-    function Resource({ resource, t, locale, run, busy }) {
-      return h('section', { className: 'cm-card cm-stack', 'aria-labelledby': 'cm-resource-title' },
-        h('h2', { id: 'cm-resource-title' }, t('resource')),
-        h('p', { className: 'cm-muted', id: 'cm-resource-hint' }, t('resourceIntro')),
-        h('form', { className: 'cm-line', onSubmit: event => {
-          event.preventDefault();
-          void run('check_resource', { providerId: new FormData(event.currentTarget).get('providerId').trim() });
-        } },
-          field(t('provider'), 'providerId', {
-            defaultValue: resource?.providerId ?? '', placeholder: 'siliconflow-2',
-            maxLength: 48, pattern: '[A-Za-z0-9][A-Za-z0-9_\\-]{0,47}',
-            autoComplete: 'off', spellCheck: false, 'aria-describedby': 'cm-resource-hint',
-          }),
-          button(t('check'), { type: 'submit', disabled: busy })),
-        resource ? h('div', { className: 'cm-stack' },
-          h('p', null, message(t, resource.status), resource.providerId && ` · ${resource.providerId}`),
-          resource.observedAt && h('p', { className: 'cm-muted' }, t('checkedAt'), ' · ', dateTime(resource.observedAt, locale, t('unknown'))),
-          resource.modelIds?.length > 0 && h('ul', null, resource.modelIds.map(id => h('li', { key: id }, h('code', null, id)))),
-        ) : h('p', { className: 'cm-muted' }, t('noResource')),
-      );
-    }
-
     function Report({ report, t, locale }) {
-      return h('section', { className: 'cm-card cm-stack', 'aria-labelledby': 'cm-report-title' },
+      return h('section', { className: 'cm-card cm-stack cm-report', 'aria-labelledby': 'cm-report-title' },
         h('h2', { id: 'cm-report-title' }, t('report')),
         h('dl', { className: 'cm-grid' },
           metric(t('reportedCredit'), currency(report.confirmedCreditMinor, 100, locale, t('missing'))),
+          metric(t('existingTotal'), currency(report.existingCreditMinor, 100, locale, t('missing'))),
           metric(t('reportedUsed'), currency(report.confirmedUsedTenThousandths, 10_000, locale, t('missing'))),
           metric(t('reportedCash'), currency(report.confirmedCashPaidTenThousandths, 10_000, locale, t('missing'))),
           metric(t('net'), currency(report.netSavingsMinor, 100, locale, t('missingBaseline')))),
@@ -415,14 +622,22 @@ window.__ModuleLoader__.load({
       const copy = locale === 'zh' ? zh : en;
       const t = key => translate(locale, key, copy[key]);
       const [state, setState] = useState(null);
-      const [plan, setPlan] = useState(null);
+      const [tab, setTab] = useState('radar');
+      const [selected, select] = useState(null);
+      const [running, setRunning] = useState('');
+      const panel = useRef(null);
+      function go(tabName) {
+        setTab(tabName);
+        setNotice(null);
+        panel.current?.scrollTo({ top: 0 });
+      }
       const [notice, setNotice] = useState(null);
       const [busy, setBusy] = useState(false);
       const pending = useRef(null);
 
       async function run(action, args) {
         if (pending.current) return false;
-        if (credentialLike(args?.accountAlias ?? args?.providerId, action === 'start_claim')) {
+        if (credentialLike(args?.accountAlias ?? args?.providerId, args?.accountAlias !== undefined)) {
           setNotice({ key: 'credentialLike', error: true });
           return false;
         }
@@ -430,7 +645,7 @@ window.__ModuleLoader__.load({
         pending.current = controller;
         setBusy(true);
         setNotice(null);
-        if (action === 'plan') setPlan(null);
+        setRunning(action ?? 'read');
         try {
           const response = await fetch(`/api/caileme/${action ? 'action' : 'state'}`, {
             credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal,
@@ -442,16 +657,16 @@ window.__ModuleLoader__.load({
           const data = await response.json();
           if (controller.signal.aborted) return false;
           if (!response.ok || typeof data?.error === 'string') {
-            if (data?.error === 'CAMPAIGN_UNVERIFIED') setPlan(null);
+            if (data?.error === 'CAMPAIGN_UNVERIFIED') setState(previous => ({ ...previous, lastScan: null }));
             const key = typeof data?.error === 'string' && Object.hasOwn(en, data.error) ? data.error : 'failed';
             setNotice({ key, error: true });
             return false;
           }
-          if (action === 'plan' && data?.plan) setPlan(data.plan);
-          else if (typeof data?.monitoring === 'boolean' && Array.isArray(data.records) && data.report) setState(data);
-          else throw new Error('invalid_response');
-          if (action) setNotice({ key: 'done' });
-          return true;
+          if (action === 'open_preset' && data?.preset) return data;
+          if (typeof data?.monitoring !== 'boolean' || !Array.isArray(data.records) || !data.report) throw new Error('invalid_response');
+          setState(data);
+          if (action === 'record_usage' || action === 'revoke') setNotice({ key: 'recorded' });
+          return data;
         } catch (_error) {
           if (!controller.signal.aborted) setNotice({ key: 'network', error: true });
           return false;
@@ -495,22 +710,38 @@ window.__ModuleLoader__.load({
         };
       }, [state?.monitoring, state?.nextScanAt]);
 
-      return h('div', { className: 'caileme-panel', role: 'region', 'aria-labelledby': 'cm-page-title' },
+      return h('div', { className: 'caileme-panel', ref: panel, role: 'region', 'aria-labelledby': 'cm-page-title' },
         h('style', null, styles),
         h('div', { className: 'cm-layout' },
           h('header', { className: 'cm-header' },
             h('div', { className: 'cm-line cm-between' },
               h('h1', { id: 'cm-page-title' }, t('title')),
-              button(t('refresh'), { disabled: busy, onClick: () => void run() })),
+              state ? h('div', { className: 'cm-line' },
+                button([t('monitor'), h('i', { key: 'switch', 'aria-hidden': true })], {
+                  className: 'cm-plain cm-toggle', role: 'switch', 'aria-checked': state.monitoring, disabled: busy,
+                  onClick: () => void run('set_monitoring', { enabled: !state.monitoring }),
+                }),
+                (state.lastScan || state.records.length || tab !== 'radar') ? button(t(tab === 'radar' ? 'rescan' : 'refresh'), {
+                  disabled: busy, onClick: () => void run(tab === 'radar' ? 'scan' : undefined),
+                }) : null) : !busy && button(t('retryLoad'), { onClick: () => void run() })),
             h('p', { className: 'cm-status cm-error', role: 'alert' }, notice?.error && t(notice.key)),
-            h('p', { className: 'cm-status cm-muted', role: 'status' }, busy ? t(state ? 'working' : 'loading') : notice && !notice.error && t(notice.key)),
+            h('p', { className: 'cm-status cm-muted', role: 'status' }, busy ? t(running === 'scan' ? 'scanning' : state ? 'working' : 'loading') : notice && !notice.error && t(notice.key)),
             busy && h('progress', { className: 'cm-progress', 'aria-label': t(state ? 'working' : 'loading') }),
           ),
+          state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'report'].map(name =>
+            button(t(name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
-            h(Radar, { state, t, locale, run, busy }),
-            h(Claim, { records: state.records, plan, t, locale, run, busy }),
-            h(Resource, { resource: state.resource, t, locale, run, busy }),
-            h(Report, { report: state.report, t, locale })),
+            h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
+              h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records') }),
+              h(Radar, { state, t, locale }))),
+            tab === 'records' && h('section', { className: 'cm-stack' },
+              h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
+              h('p', { className: 'cm-muted' }, t(state.records.length ? 'planIntro' : 'noHistory')),
+              ...state.records.map(record => h(Record, { key: record.id, record, t, locale, run, busy,
+                resume: id => { select(id); go('radar'); } })),
+              h('details', { className: 'cm-card' }, h('summary', null, t('resource')),
+                h(Resource, { t, locale, run, busy, resource: !state.resource?.recordId ? state.resource : null }))),
+            tab === 'report' && h(Report, { report: state.report, t, locale })),
         ),
       );
     }

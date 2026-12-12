@@ -1,11 +1,14 @@
-import { applyClaimAction, summarizeLedger } from './ledger.js';
+import { applyClaimAction, isClaimAction, requireRecord, summarizeLedger, validProviderId } from './ledger.js';
 
 const daily = 24 * 60 * 60_000;
 const retryDelay = 60 * 60_000;
-const claimActions = new Set(['start_claim', 'record_credit', 'record_usage', 'revoke']);
 
 function fail(code) {
   throw Object.assign(new Error(code), { code });
+}
+
+function requireCreditedRecord(state, id) {
+  if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
 export function createWelfare({ ledger, radar, plan, checkResource, now = Date.now, clock = globalThis }) {
@@ -15,6 +18,7 @@ export function createWelfare({ ledger, radar, plan, checkResource, now = Date.n
   let nextScanAt;
   let monitorError;
   let scanning;
+  let latestCatalogCheck = 0;
 
   async function snapshot() {
     const state = await ledger.read();
@@ -127,18 +131,30 @@ export function createWelfare({ ledger, radar, plan, checkResource, now = Date.n
         monitorError = undefined;
         await arm();
       } else if (action === 'check_resource') {
-        if (typeof input.providerId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(input.providerId) ||
-            /^(?:(?:sk|ak|sf|token|key|gh[pousr]|github[-_]pat)[-_]|(?:akia|asia)[a-z0-9]{16}$)/i.test(input.providerId) ||
-            /[a-z0-9]{24,}/i.test(input.providerId)) fail('INVALID_INPUT');
-        const { status, observedAt, modelIds } = await checkResource({ providerId: input.providerId });
+        const { providerId, recordId } = input;
+        const bound = Object.hasOwn(input, 'recordId');
+        if (Object.keys(input).some(key => !['action', 'providerId', 'recordId'].includes(key)) ||
+            !validProviderId(providerId)) fail('INVALID_INPUT');
+        if (bound) requireCreditedRecord(await ledger.read(), recordId);
+        const check = ++latestCatalogCheck;
+        const { status, observedAt, modelIds } = await checkResource({ providerId });
         const resource = {
-          status, providerId: input.providerId,
+          status, providerId,
+          ...(bound ? { recordId } : {}),
           ...(observedAt === undefined ? {} : { observedAt }),
           ...(modelIds === undefined ? {} : { modelIds }),
         };
-        await ledger.update(state => ({ ...state, resource }));
-      } else if (claimActions.has(action)) {
-        if (action === 'start_claim' && (await plan()).status !== 'manual_action_required') fail('CAMPAIGN_UNVERIFIED');
+        await ledger.update(state => {
+          // The user may revoke this record or check a different account mid-request.
+          if (bound) requireCreditedRecord(state, recordId);
+          if (check !== latestCatalogCheck) return state;
+          return { ...state, resource };
+        });
+      } else if (isClaimAction(action)) {
+        if (action === 'start_claim' || action === 'begin_handoff') {
+          if (action === 'begin_handoff') applyClaimAction(await ledger.read(), input, now());
+          if ((await plan()).status !== 'manual_action_required') fail('CAMPAIGN_UNVERIFIED');
+        }
         await ledger.update(state => applyClaimAction(state, input, now()));
       } else {
         fail('INVALID_INPUT');

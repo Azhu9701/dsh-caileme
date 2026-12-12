@@ -10,12 +10,19 @@ const shanghaiOffset = 8 * 3_600_000;
 const pendingWrites = new Map();
 
 const requiredRecordKeys = ['id', 'accountAlias', 'status', 'availableBefore', 'updatedAt'];
-const creditKeys = ['availableAfter', 'issuedOn', 'expiresOn'];
+const dateKeys = ['issuedOn', 'expiresOn'];
+const evidenceKeys = ['availableAfter', 'voucherConfirmed', 'existing'];
+const creditKeys = [...dateKeys, ...evidenceKeys];
 const usageKeys = ['remainingTenThousandths', 'cashPaidTenThousandths'];
 const actionFields = new Map([
   ['start_claim', ['accountAlias', 'availableBefore']],
-  ['record_credit', ['id', ...creditKeys]],
+  ['begin_handoff', ['accountAlias']],
+  ['mark_submitted', ['id']],
+  ['import_existing', ['accountAlias', ...dateKeys, 'confirmed']],
+  ['confirm_voucher', ['id', ...dateKeys, 'confirmed']],
+  ['record_credit', ['id', 'availableAfter', ...dateKeys]],
   ['record_usage', ['id', 'remaining', 'cashPaid']],
+  ['confirm_provider', ['id', 'providerId']],
   ['revoke', ['id']],
 ]);
 
@@ -54,27 +61,64 @@ function calendarDay(value) {
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
 }
 
+function validTimestamp(value) {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+}
+
+function validDates({ issuedOn, expiresOn }, nowMs) {
+  const issueTime = calendarDay(issuedOn);
+  return issueTime <= nowMs + shanghaiOffset && issuedOn.startsWith('2026-') &&
+    calendarDay(expiresOn) - issueTime === 180 * day;
+}
+
+function validCount({ availableBefore, availableAfter }) {
+  return nonNegativeInteger(availableBefore) && nonNegativeInteger(availableAfter) && availableAfter - availableBefore === 1;
+}
+
 function validCredit(record) {
-  return nonNegativeInteger(record.availableAfter) &&
-    record.availableAfter - record.availableBefore === 1 &&
-    typeof record.issuedOn === 'string' && record.issuedOn.startsWith('2026-') &&
-    calendarDay(record.expiresOn) - calendarDay(record.issuedOn) === 180 * day;
+  if (!validDates(record, Date.parse(record.updatedAt)) ||
+      evidenceKeys.filter(key => Object.hasOwn(record, key)).length !== 1) return false;
+  return record.voucherConfirmed === true || (record.existing === true && record.availableBefore === null) || validCount(record);
 }
 
 function validRecord(record) {
-  if (!hasFields(record, requiredRecordKeys, [...creditKeys, ...usageKeys]) ||
+  if (!hasFields(record, requiredRecordKeys, ['submittedAt', 'providerId', ...creditKeys, ...usageKeys]) ||
       accountAlias(record.accountAlias) !== record.accountAlias || typeof record.accountAlias !== 'string' ||
-      record.id !== claimId(record.accountAlias) || !nonNegativeInteger(record.availableBefore) ||
+      record.id !== claimId(record.accountAlias) ||
       !['manual_action_required', 'credited', 'revoked'].includes(record.status) ||
-      typeof record.updatedAt !== 'string' || !Number.isFinite(Date.parse(record.updatedAt)) ||
-      new Date(record.updatedAt).toISOString() !== record.updatedAt) return false;
+      !validTimestamp(record.updatedAt) || (Object.hasOwn(record, 'submittedAt') &&
+        (!validTimestamp(record.submittedAt) || Date.parse(record.submittedAt) > Date.parse(record.updatedAt)))) return false;
+
+  if (record.availableBefore === null) {
+    if (!record.submittedAt && record.existing !== true) return false;
+  } else if (!nonNegativeInteger(record.availableBefore)) return false;
 
   const hasCredit = creditKeys.some(key => Object.hasOwn(record, key));
+  if (Object.hasOwn(record, 'providerId') && (!validProviderId(record.providerId) || record.status !== 'credited')) return false;
   const hasUsage = usageKeys.some(key => Object.hasOwn(record, key));
   if (record.status === 'manual_action_required' && hasCredit) return false;
   if ((hasCredit || record.status === 'credited') && !validCredit(record)) return false;
   return !hasUsage || (hasCredit && nonNegativeInteger(record.remainingTenThousandths) &&
     record.remainingTenThousandths <= faceValueTenThousandths && nonNegativeInteger(record.cashPaidTenThousandths));
+}
+
+export function validProviderId(value) {
+  return typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(value) &&
+    !/^(?:(?:sk|ak|sf|token|key|gh[pousr]|github[-_]pat)[-_]|(?:akia|asia)[a-z0-9]{16}$)/i.test(value) &&
+    !/[a-z0-9]{24,}/i.test(value);
+}
+
+function validResource(resource, records) {
+  if (resource === null) return true;
+  if (!hasFields(resource, ['status'], ['providerId', 'modelIds', 'observedAt', 'recordId']) ||
+      typeof resource.status !== 'string' || (Object.hasOwn(resource, 'providerId') && typeof resource.providerId !== 'string') ||
+      (Object.hasOwn(resource, 'observedAt') && typeof resource.observedAt !== 'string') ||
+      (Object.hasOwn(resource, 'modelIds') && (!Array.isArray(resource.modelIds) ||
+        !resource.modelIds.every(id => typeof id === 'string')))) return false;
+  if (!Object.hasOwn(resource, 'recordId')) return true;
+  return validProviderId(resource.providerId) && records.some(record =>
+    record.id === resource.recordId && record.status === 'credited') &&
+    (!resource.modelIds || resource.modelIds.every(id => id.startsWith(`${resource.providerId}/`)));
 }
 
 function validState(state) {
@@ -86,11 +130,7 @@ function validState(state) {
   const { lastScan, resource } = state;
   return (lastScan === null || (hasFields(lastScan, ['observedAt', 'sources', 'opportunities'], ['scope']) &&
     typeof lastScan.observedAt === 'string' && Array.isArray(lastScan.sources) && Array.isArray(lastScan.opportunities))) &&
-    (resource === null || (hasFields(resource, ['status'], ['providerId', 'modelIds', 'observedAt']) &&
-      typeof resource.status === 'string' && (!Object.hasOwn(resource, 'providerId') || typeof resource.providerId === 'string') &&
-      (!Object.hasOwn(resource, 'observedAt') || typeof resource.observedAt === 'string') &&
-      (!Object.hasOwn(resource, 'modelIds') || (Array.isArray(resource.modelIds) &&
-        resource.modelIds.every(id => typeof id === 'string')))));
+    validResource(resource, state.records);
 }
 
 function emptyState() {
@@ -168,6 +208,36 @@ export function createLedger({ file, now = Date.now }) {
   return { read, update };
 }
 
+export function isClaimAction(action) {
+  return actionFields.has(action);
+}
+
+export function requireRecord(state, id) {
+  if (typeof id !== 'string' || !/^[a-f0-9]{24}$/.test(id)) fail('INVALID_INPUT', 'Invalid record ID.');
+  const record = state.records.find(item => item.id === id);
+  if (!record) fail('RECORD_NOT_FOUND', 'The claim record does not exist.');
+  return record;
+}
+
+function saveRecord(state, record, changes) {
+  const next = { ...record, ...changes };
+  if (next.status === 'revoked') delete next.providerId;
+  return {
+    ...state,
+    records: state.records.map(item => item === record ? next : item),
+    resource: changes.status === 'revoked' && state.resource?.recordId === record.id ? null : state.resource,
+  };
+}
+
+function confirmCredit(state, record, credit, updatedAt) {
+  if (record.status === 'credited') {
+    if (creditKeys.every(key => record[key] === credit[key])) return state;
+    fail('INVALID_TRANSITION', 'Credit evidence is already confirmed for this claim record.');
+  }
+  if (record.status === 'revoked') fail('INVALID_TRANSITION', 'The local claim record is revoked.');
+  return saveRecord(state, record, { ...credit, status: 'credited', updatedAt });
+}
+
 export function applyClaimAction(state, input, nowMs) {
   const fields = actionFields.get(input?.action);
   if (!fields || !hasFields(input, ['action', ...fields])) {
@@ -177,44 +247,76 @@ export function applyClaimAction(state, input, nowMs) {
     fail('INVALID_INPUT', 'Invalid timestamp.');
   }
   const updatedAt = new Date(nowMs).toISOString();
+  const { action, issuedOn, expiresOn } = input;
+  if ((action === 'import_existing' || action === 'confirm_voucher') &&
+      (input.confirmed !== true || !validDates(input, nowMs))) {
+    fail('INVALID_INPUT', 'Confirm the ¥16 verification reward voucher and the issue and expiry dates 180 days apart.');
+  }
 
-  if (input.action === 'start_claim') {
+  if (action === 'start_claim' || action === 'begin_handoff' || action === 'import_existing') {
     const alias = accountAlias(input.accountAlias);
-    if (alias === null || !nonNegativeInteger(input.availableBefore)) {
-      fail('INVALID_INPUT', 'Use a short, non-sensitive account alias and a nonnegative whole-number baseline.');
-    }
+    if (alias === null) fail('INVALID_INPUT', 'Use a short, non-sensitive account alias.');
     const id = claimId(alias);
     const existing = state.records.find(record => record.id === id);
+    const base = { id, accountAlias: alias, availableBefore: null, updatedAt };
+    if (action === 'import_existing') {
+      const credit = { existing: true, issuedOn, expiresOn };
+      if (!existing) return { ...state, records: [...state.records, { ...base, ...credit, status: 'credited' }] };
+      // The user may discover a previous reward only after opening the console.
+      if (existing.availableBefore === null) return confirmCredit(state, existing, credit, updatedAt);
+      fail('BASELINE_ALREADY_RECORDED', 'This account already has a baseline for this campaign.');
+    }
+    if (action === 'start_claim' && !nonNegativeInteger(input.availableBefore)) {
+      fail('INVALID_INPUT', 'Use a nonnegative whole-number baseline.');
+    }
     if (existing) {
-      if (existing.status === 'manual_action_required' && existing.availableBefore === input.availableBefore) return state;
+      if (action === 'start_claim' && existing.status === 'manual_action_required' &&
+          existing.availableBefore === input.availableBefore) return state;
       fail('BASELINE_ALREADY_RECORDED', 'This account alias already has a record for this campaign.');
     }
     return { ...state, records: [...state.records, {
-      id, accountAlias: alias, status: 'manual_action_required', availableBefore: input.availableBefore, updatedAt,
+      ...base, status: 'manual_action_required',
+      ...(action === 'begin_handoff' ? { submittedAt: updatedAt } : { availableBefore: input.availableBefore }),
     }] };
   }
 
-  if (typeof input.id !== 'string' || !/^[a-f0-9]{24}$/.test(input.id)) fail('INVALID_INPUT', 'Invalid record ID.');
-  const record = state.records.find(item => item.id === input.id);
-  if (!record) fail('RECORD_NOT_FOUND', 'The claim record does not exist.');
-
+  const record = requireRecord(state, input.id);
   let changes;
-  if (input.action === 'revoke') {
+  if (action === 'revoke') {
     if (record.status === 'revoked') return state;
     changes = { status: 'revoked' };
   } else if (record.status === 'revoked') {
     fail('INVALID_TRANSITION', 'The local claim record is revoked.');
-  } else if (input.action === 'record_credit') {
-    const { availableAfter, issuedOn, expiresOn } = input;
-    const credit = { availableAfter, issuedOn, expiresOn };
-    if (!validCredit({ ...record, ...credit }) || calendarDay(issuedOn) > nowMs + shanghaiOffset) {
+  } else if (action === 'mark_submitted') {
+    if (record.status !== 'manual_action_required') fail('INVALID_TRANSITION', 'This claim is no longer pending.');
+    if (record.submittedAt) return state;
+    changes = { submittedAt: updatedAt };
+  } else if (action === 'confirm_voucher') {
+    if (record.availableBefore === null && record.submittedAt && !record.existing &&
+        issuedOn < new Date(Date.parse(record.submittedAt) + shanghaiOffset).toISOString().slice(0, 10)) {
+      fail('PRIOR_VOUCHER', 'Use the existing voucher flow for credit issued before this handoff.');
+    }
+    return confirmCredit(state, record, { voucherConfirmed: true, issuedOn, expiresOn }, updatedAt);
+  } else if (action === 'confirm_provider') {
+    const resource = state.resource;
+    if (record.status !== 'credited' || record.remainingTenThousandths === 0 ||
+        record.expiresOn < new Date(nowMs + shanghaiOffset).toISOString().slice(0, 10) ||
+        !validProviderId(input.providerId) || resource?.recordId !== record.id || resource.providerId !== input.providerId ||
+        resource.status !== 'catalog_visible' || !resource.modelIds?.length ||
+        !resource.modelIds.every(model => model.startsWith(`${input.providerId}/`))) {
+      fail('INVALID_TRANSITION', 'Check this account and provider before selecting the source.');
+    }
+    if (state.records.some(item => item.id !== record.id && item.providerId === input.providerId)) {
+      fail('PROVIDER_IN_USE', 'This provider is already assigned to a different account.');
+    }
+    if (record.providerId === input.providerId) return state;
+    changes = { providerId: input.providerId };
+  } else if (action === 'record_credit') {
+    const { availableAfter } = input;
+    if (!validCount({ availableBefore: record.availableBefore, availableAfter }) || !validDates(input, nowMs)) {
       fail('INVALID_INPUT', 'Confirm one additional available voucher and valid issue and expiry dates 180 days apart.');
     }
-    if (record.status === 'credited') {
-      if (creditKeys.every(key => record[key] === credit[key])) return state;
-      fail('INVALID_TRANSITION', 'Credit evidence is already confirmed for this claim record.');
-    }
-    changes = { ...credit, status: 'credited' };
+    return confirmCredit(state, record, { availableAfter, issuedOn, expiresOn }, updatedAt);
   } else {
     if (record.status !== 'credited') fail('INVALID_TRANSITION', 'Confirm the voucher before recording usage.');
     const remainingTenThousandths = parseMoney(input.remaining);
@@ -229,19 +331,21 @@ export function applyClaimAction(state, input, nowMs) {
     changes = { remainingTenThousandths, cashPaidTenThousandths };
   }
 
-  return { ...state, records: state.records.map(item => item === record ? { ...item, ...changes, updatedAt } : item) };
+  return saveRecord(state, record, { ...changes, updatedAt });
 }
 
 export function summarizeLedger(records) {
   let confirmedCreditMinor = 0;
+  let existingCreditMinor = 0;
   let confirmedUsedTenThousandths = null;
   let confirmedCashPaidTenThousandths = null;
   for (const record of records) {
-    if (record.availableAfter === undefined) continue;
-    confirmedCreditMinor += faceValueMinor;
+    if (record.existing) existingCreditMinor += faceValueMinor;
+    else if (record.availableAfter !== undefined || record.voucherConfirmed) confirmedCreditMinor += faceValueMinor;
+    else continue;
     if (record.remainingTenThousandths === undefined) continue;
     confirmedUsedTenThousandths = (confirmedUsedTenThousandths ?? 0) + faceValueTenThousandths - record.remainingTenThousandths;
     confirmedCashPaidTenThousandths = (confirmedCashPaidTenThousandths ?? 0) + record.cashPaidTenThousandths;
   }
-  return { confirmedCreditMinor, confirmedUsedTenThousandths, confirmedCashPaidTenThousandths, netSavingsMinor: null };
+  return { confirmedCreditMinor, existingCreditMinor, confirmedUsedTenThousandths, confirmedCashPaidTenThousandths, netSavingsMinor: null };
 }

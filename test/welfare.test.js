@@ -5,8 +5,12 @@ import { createWelfare } from '../src/welfare.js';
 
 const now = Date.parse('2026-12-12T08:00:00+08:00');
 const observedAt = new Date(now).toISOString();
+const details = { issuedOn: '2026-12-12', expiresOn: '2027-06-10', confirmed: true };
+const handoff = { action: 'begin_handoff', accountAlias: 'first' };
+const existing = { action: 'import_existing', accountAlias: 'second', ...details };
+const catalog = { action: 'check_resource', providerId: 'siliconflow-2' };
 
-function fixture({ monitoring = false, readRadar, planStatus = 'matched' } = {}) {
+function fixture({ monitoring = false, readRadar, planStatus = 'matched', checkResource } = {}) {
   let state = { monitoring, lastScan: null, records: [], resource: null };
   let activeTimer;
   let scans = 0;
@@ -32,7 +36,7 @@ function fixture({ monitoring = false, readRadar, planStatus = 'matched' } = {})
       ruleStatus: planStatus, generatedAt: observedAt,
       ...(planStatus === 'matched' && { status: 'manual_action_required', verifiedAt: observedAt, offer: { amountMinor: 1600 } }),
     }),
-    checkResource: async ({ providerId }) => ({ providerId, status: 'catalog_visible', modelIds: [] }),
+    checkResource: checkResource ?? (async ({ providerId }) => ({ providerId, status: 'catalog_visible', modelIds: [] })),
   });
   return { welfare, timer: () => activeTimer, scans: () => scans };
 }
@@ -81,4 +85,78 @@ test('unverified campaign cannot start a claim and cannot be promoted by the cat
   const result = await welfare.action({ action: 'check_resource', providerId: 'siliconflow-2' });
   assert.equal(result.resource.providerId, 'siliconflow-2');
   assert.equal(result.records.length, 0);
+  await assert.rejects(welfare.action(handoff), { code: 'CAMPAIGN_UNVERIFIED' });
+  const imported = await welfare.action(existing);
+  assert.equal(imported.records.length, 1);
+  assert.equal(imported.report.confirmedCreditMinor, 0);
+  assert.equal(imported.report.existingCreditMinor, 1600);
+});
+
+test('handoff requires a verified campaign and blocks replay before and after credit', async () => {
+  const { welfare } = fixture();
+  const pending = await welfare.action(handoff);
+  const [{ id }] = pending.records;
+  assert.equal(pending.records[0].submittedAt, observedAt);
+  assert.equal(pending.report.confirmedCreditMinor, 0);
+  await assert.rejects(welfare.action({ ...handoff, accountAlias: ' FIRST ' }), { code: 'BASELINE_ALREADY_RECORDED' });
+  const result = await welfare.action({ action: 'confirm_voucher', id, ...details });
+  assert.equal(result.report.confirmedCreditMinor, 1600);
+  assert.equal(result.report.existingCreditMinor, 0);
+  await assert.rejects(welfare.action(handoff), { code: 'BASELINE_ALREADY_RECORDED' });
+  await welfare.action({ action: 'revoke', id });
+  await assert.rejects(welfare.action(handoff), { code: 'BASELINE_ALREADY_RECORDED' });
+});
+
+test('bound catalogs require valid confirmed records and cannot carry across accounts', async () => {
+  const calls = [];
+  const { welfare } = fixture({ checkResource: async input => {
+    calls.push(input);
+    return { status: 'catalog_visible', observedAt, modelIds: [`${input.providerId}/example`] };
+  } });
+  const pending = await welfare.action({ action: 'start_claim', accountAlias: 'first', availableBefore: 4 });
+  const [{ id }] = pending.records;
+  const marked = await welfare.action({ action: 'mark_submitted', id });
+  assert.equal(marked.records[0].submittedAt, observedAt);
+  for (const extra of [{ recordId: null }, { recordId: '' }, { recordId: undefined }, { recordId: 1 },
+    { recordId: 'not-an-id' }, { providerId: 'sk-example' }, { id }, { key: 'unwanted' }]) {
+    await assert.rejects(welfare.action({ ...catalog, ...extra }), { code: 'INVALID_INPUT' });
+  }
+  await assert.rejects(welfare.action({ ...catalog, recordId: '0'.repeat(24) }), { code: 'RECORD_NOT_FOUND' });
+  await assert.rejects(welfare.action({ ...catalog, recordId: id }), { code: 'INVALID_TRANSITION' });
+  assert.deepEqual(calls, []);
+  await welfare.action({ action: 'confirm_voucher', id, ...details });
+  const first = await welfare.action({ ...catalog, recordId: id });
+  assert.deepEqual(first.resource, {
+    providerId: catalog.providerId, recordId: id, status: 'catalog_visible', observedAt, modelIds: ['siliconflow-2/example'],
+  });
+  const imported = await welfare.action(existing);
+  const secondId = imported.records[1].id;
+  const second = await welfare.action({ ...catalog, providerId: 'siliconflow-3', recordId: secondId });
+  assert.deepEqual(calls, [{ providerId: 'siliconflow-2' }, { providerId: 'siliconflow-3' }]);
+  assert.equal(second.resource.recordId, secondId);
+  assert.deepEqual(second.resource.modelIds, ['siliconflow-3/example']);
+  const otherRevoked = await welfare.action({ action: 'revoke', id });
+  assert.deepEqual(otherRevoked.resource, second.resource);
+  await assert.rejects(welfare.action({ ...catalog, recordId: id }), { code: 'INVALID_TRANSITION' });
+  const revoked = await welfare.action({ action: 'revoke', id: secondId });
+  assert.equal(revoked.resource, null);
+  assert.equal(calls.length, 2);
+  const unbound = await welfare.action(catalog);
+  assert.equal(Object.hasOwn(unbound.resource, 'recordId'), false);
+});
+
+test('catalog result cannot restore a revoked binding after an in-flight request', async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const { welfare } = fixture({ checkResource: async () => {
+    started.resolve();
+    return promise;
+  } });
+  const { records: [{ id }] } = await welfare.action(existing);
+  const checking = welfare.action({ ...catalog, recordId: id });
+  await started.promise;
+  await welfare.action({ action: 'revoke', id });
+  resolve({ status: 'catalog_visible', modelIds: ['siliconflow-2/example'] });
+  await assert.rejects(checking, { code: 'INVALID_TRANSITION' });
+  assert.equal((await welfare.snapshot()).resource, null);
 });
