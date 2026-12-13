@@ -11,6 +11,18 @@ function send(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+// The desktop shell serves this panel from its own scheme (`dsh-app://app`), while the
+// web profile serves it from the loopback origin. Both are the same trusted UI.
+function sourceOf(req, protocol) {
+  const origin = req.headers.origin;
+  if (typeof origin !== 'string') return null;
+  let source;
+  try { source = new URL(origin); } catch { return null; }
+  if ((source.protocol === 'dsh-app:' || source.protocol === 'app:') && source.hostname === 'app') return 'shell';
+  const host = String(req.headers.host ?? '');
+  return source.host === host && source.protocol === protocol ? 'web' : null;
+}
+
 async function readAction(req) {
   const chunks = [];
   let size = 0;
@@ -40,8 +52,8 @@ export function registerWelfareRoutes(ctx, welfare, openPreset = openSiliconFlow
         if (req.method !== method) return send(res, 405, { error: 'method_not_allowed' });
         if (!welfare) return send(res, 503, { error: 'storage_unavailable' });
         if (method === 'POST') {
-          const origin = `${ctx.webServer.protocol}//${req.headers.host}`;
-          if (req.headers.origin !== origin || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+          const source = sourceOf(req, ctx.webServer.protocol);
+          if (!source || (source === 'web' && req.headers['sec-fetch-site'] === 'cross-site')) {
             return send(res, 403, { error: 'origin_not_allowed' });
           }
           if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {

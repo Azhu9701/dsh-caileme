@@ -66,6 +66,8 @@ test('remote, cross-site, guest and arbitrary-link requests never launch a local
   for (const [remoteAddress, origin, kind, more, expected] of [
     ['10.0.0.2', 'http://localhost', 'owner', {}, 403],
     ['127.0.0.1', 'https://example.com', 'owner', {}, 403],
+    ['127.0.0.1', 'http://127.0.0.1:9999', 'owner', {}, 403],
+    ['127.0.0.1', 'null', 'owner', {}, 403],
     ['127.0.0.1', 'http://localhost', 'guest', {}, 403],
     ['127.0.0.1', 'http://localhost', 'owner', { link: 'file:///tmp/' }, 400],
     ['127.0.0.1', 'http://localhost', 'owner', {}, 409],
@@ -78,4 +80,31 @@ test('remote, cross-site, guest and arbitrary-link requests never launch a local
     assert.equal(status, expected);
   }
   assert.equal(opened, 0);
+});
+
+test('the desktop shell origin is trusted, while its non-loopback twins are not', async () => {
+  let handler;
+  const welfare = { snapshot: async () => ({ records: [] }), action: async () => ({ records: [] }) };
+  const ctx = { effect: fn => fn(), webServer: { protocol: 'http:', register(route) {
+    if (route.path.endsWith('/action')) handler = route.handler;
+  } } };
+  registerWelfareRoutes(ctx, welfare);
+  const call = async (origin, host = '127.0.0.1:53100', site) => {
+    const req = Object.assign(Readable.from([Buffer.from('{"action":"plan"}')]), {
+      method: 'POST',
+      headers: { host, origin, 'content-type': 'application/json', ...(site && { 'sec-fetch-site': site }) },
+      socket: { remoteAddress: '127.0.0.1' },
+    });
+    let status;
+    await handler(req, { writeHead: code => { status = code; }, end() {} }, { principal: { kind: 'owner' } });
+    return status;
+  };
+  assert.equal(await call('dsh-app://app'), 200);
+  assert.equal(await call('app://app'), 200);
+  assert.equal(await call('dsh-app://evil', '127.0.0.1:53100'), 403);
+  assert.equal(await call('http://127.0.0.1:53100'), 200);
+  assert.equal(await call('http://127.0.0.1:53100', '127.0.0.1:53100', 'cross-site'), 403);
+  assert.equal(await call('http://127.0.0.1:53100', '127.0.0.1:53100', 'none'), 200);
+  assert.equal(await call('http://127.0.0.1:53100', '127.0.0.1:53100', 'same-site'), 200);
+  assert.equal(await call('http://localhost:53100', '127.0.0.1:53100'), 403, 'origin authority must equal the Host header');
 });
