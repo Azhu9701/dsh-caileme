@@ -28,14 +28,15 @@ async function readAction(req) {
 
 export function registerWelfareRoutes(ctx, welfare, openPreset = openSiliconFlowPreset) {
   const routes = [
+    { path: '/api/caileme/mobile/offers', method: 'GET', mobile: true },
     { path: '/api/caileme/state', method: 'GET' },
     { path: '/api/caileme/action', method: 'POST' },
   ];
-  for (const { path, method } of routes) {
+  for (const { path, method, mobile } of routes) {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact', path, auth: 'required',
       async handler(req, res, peer) {
-        if (peer?.principal.kind !== 'owner') return send(res, 403, { error: 'owner_required' });
+        if (peer?.principal?.kind !== 'owner') return send(res, 403, { error: 'owner_required' });
         if (req.method !== method) return send(res, 405, { error: 'method_not_allowed' });
         if (!welfare) return send(res, 503, { error: 'storage_unavailable' });
         if (method === 'POST') {
@@ -48,6 +49,11 @@ export function registerWelfareRoutes(ctx, welfare, openPreset = openSiliconFlow
           }
         }
         try {
+          // Never read the private ledger or expose the desktop action endpoint to the phone.
+          if (mobile) {
+            const { observedAt, sources, opportunities } = await welfare.publicOffers();
+            return send(res, 200, { observedAt, sources, opportunities });
+          }
           if (method === 'GET') return send(res, 200, await welfare.snapshot());
           const input = await readAction(req);
           if (input?.action === 'open_preset') {

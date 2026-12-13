@@ -1,0 +1,12 @@
+{
+  "id": "caileme",
+  "name": "采了么 CaiLeMe",
+  "version": "0.4.0",
+  "author": "AIMAN",
+  "apiVersion": "1",
+  "placement": "screen",
+  "entry": { "name": "采了么", "slot": "normal", "icon": true, "device": "require" },
+  "purpose": "从配对电脑查询公开 AI 福利，筛选额度和周期，查看官方领券入口。不会读取个人台账、密钥或提交领取。",
+  "description": "随手查免费模型、每日额度和限时优惠，展开模型示例，按官方规则手动领取。",
+  "sourceUrl": "https://github.com/Azhu9701/dsh-caileme"
+}

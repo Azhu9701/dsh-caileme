@@ -1,18 +1,22 @@
 {
   "name": "dsh-caileme",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "homepage": "https://github.com/Azhu9701/dsh-caileme",
   "repository": { "type": "git", "url": "git+https://github.com/Azhu9701/dsh-caileme.git" },
-  "private": true,
+  "author": "AIMAN",
+  "main": "./index.js",
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "dsh-mobile", "ai-offers", "caileme"],
   "description": "CaiLeMe public AI welfare radar for DeepSeek Harness",
   "type": "module",
   "license": "MIT",
-  "engines": { "dsh": "0.2.3-alpha.4", "node": ">=22" },
-  "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
-  "files": ["index.js", "client.js", "src", "cordis.patch.yml", "locale", "icon.svg", "PRODUCT.md", "docs/siliconflow.md"],
+  "engines": { "dsh": "0.2.3-alpha.4 || ^0.3.0-rc.1", "node": ">=22" },
+  "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg", "./package.json": "./package.json" },
+  "files": ["index.js", "client.js", "src", "cordis.patch.yml", "locale", "icon.svg", "PRODUCT.md", "docs/siliconflow.md", "extensions/caileme/**"],
+  "dshMobileExtensions": "extensions",
+  "dshMobileDataServices": [{ "service": "dsh-caileme", "allow": ["/api/caileme/mobile/"] }],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"] }
   },
-  "scripts": { "test": "node --test", "check": "node --check index.js && node --check client.js && node --check src/welfare.js && node --check src/host-routes.js && node --check src/ledger.js && node --check src/radar.js && node --check src/siliconflow.js && node --check src/magpie.js && node --check src/public-http.js" }
+  "scripts": { "test": "node --test", "check": "node --check index.js && node --check client.js && node --check src/welfare.js && node --check src/host-routes.js && node --check src/ledger.js && node --check src/radar.js && node --check src/siliconflow.js && node --check src/magpie.js && node --check src/public-http.js && node --check extensions/caileme/mobile.js" }
 }

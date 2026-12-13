@@ -57,9 +57,13 @@ export function createWelfare({ ledger, radar, plan, checkResource, now = Date.n
     };
   }
 
-  async function scan(scheduledRun) {
+  function publicOffers() {
     scanning ??= collectOffers().finally(() => { scanning = undefined; });
-    const result = await scanning;
+    return scanning;
+  }
+
+  async function scan(scheduledRun) {
+    const result = await publicOffers();
     await ledger.update(state => {
       if (scheduledRun !== undefined && (!active || generation !== scheduledRun || !state.monitoring)) return state;
       return { ...state, lastScan: result };
@@ -118,6 +122,7 @@ export function createWelfare({ ledger, radar, plan, checkResource, now = Date.n
       };
     },
     snapshot,
+    publicOffers,
     scan: scanNow,
     async action(input) {
       if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_INPUT');

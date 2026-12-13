@@ -6,6 +6,7 @@ import { checkSiliconFlowMagpie } from './src/magpie.js';
 import { siliconFlowPlan } from './src/siliconflow.js';
 import { createWelfare } from './src/welfare.js';
 
+export const name = 'dsh-caileme';
 export const inject = { tools: true, profileContext: false };
 
 export function apply(ctx) {
