@@ -1,8 +1,12 @@
 const maxBytes = 256 * 1024;
+// CDNs behind several docs sites reject undici's default UA; identify the reader honestly.
+const userAgent = 'dsh-caileme/0.5 (public offer radar; +https://github.com/Azhu9701/dsh-caileme)';
 
-export async function readPublicText(fetch, url, options) {
+export async function readPublicText(fetch, url, options = {}) {
+  const { maxBytes: limit = maxBytes, ...init } = options;
   const response = await fetch(url, {
-    ...options,
+    ...init,
+    headers: { 'user-agent': userAgent, ...(init.headers ?? {}) },
     redirect: 'error',
     credentials: 'omit',
     signal: AbortSignal.timeout(8000),
@@ -21,7 +25,7 @@ export async function readPublicText(fetch, url, options) {
       const { done, value } = await reader.read();
       if (done) return text + decoder.decode();
       size += value.byteLength;
-      if (size > maxBytes) throw new Error('public_response_too_large');
+      if (size > limit) throw new Error('public_response_too_large');
       text += decoder.decode(value, { stream: true });
     }
   } finally {

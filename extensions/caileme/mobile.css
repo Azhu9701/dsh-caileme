@@ -26,4 +26,12 @@ article:nth-child(5n+2){--tone:var(--green)} article:nth-child(5n+3){--tone:var(
 article strong,article a {color:var(--tone);font-weight:650} article a {font-size:12px} article small {display:block;margin-top:4px}
 summary {color:var(--muted);display:list-item;line-height:34px} details a {color:var(--action)}
 footer {justify-content:center;gap:6px 22px;font-size:13px} .relay {--tone:var(--purple);flex-basis:100%;flex-wrap:wrap;color:var(--purple);font-weight:600;padding:8px}
+.search {position:relative;display:block}
+.search svg {position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search input {width:100%;min-height:38px;padding:6px 12px 6px 34px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit}
+.bar nav {flex:1 1 auto}
+article .foot {display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+article .price {font-size:12px;font-weight:650;color:var(--gold,#a06400)}
+article .claim {margin-inline-start:auto;font-size:12px;font-weight:600;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,var(--surface));border-radius:7px;padding:1px 8px;min-height:26px}
+article .claim:active {filter:brightness(.94)}
 @media(min-width:620px){#offers{grid-template-columns:repeat(2,minmax(0,1fr))}}

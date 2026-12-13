@@ -4,6 +4,9 @@ const catalogUrl = 'https://mozhenzhen.com/api/mzz/mcp';
 const catalogPage = 'https://mozhenzhen.com/wool';
 const officialUrl = 'https://developers.cloudflare.com/workers-ai/platform/pricing/';
 const cloudflareId = 'cloudflare-workers-ai';
+const openrouterId = 'openrouter-free';
+const openrouterUrl = 'https://openrouter.ai/docs/api_reference/limits';
+const catalogLimit = 30;
 
 // Text for the owner panel only. Never follow URLs or take actions from catalog copy.
 function plainLabel(value, limit) {
@@ -12,7 +15,29 @@ function plainLabel(value, limit) {
   return value.replace(/\s+/g, ' ').trim();
 }
 
+// Sanitize claim links before they reach any UI. The catalog is untrusted data:
+// only plain public https origins survive, never credentials, ports, IPs or lookalike hosts.
+export function claimUrl(value) {
+  if (typeof value !== 'string' || value.length > 240) return null;
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+  const host = url.hostname;
+  if (!/^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i.test(host)) return null;
+  if (/^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(host)) return null;
+  if (/\.(?:localhost|local|internal|invalid|test|example|onion)$/i.test(host)) return null;
+  url.hash = '';
+  return url.href;
+}
+
+function htmlToText(raw) {
+  return raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+}
+
 function catalogDetails(item) {
+  const verifiedOn = typeof item.verified_at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.verified_at) ? item.verified_at : null;
+  const value = Number(item.value_yuan);
   const models = Array.isArray(item.models) ? item.models.slice(0, 12).map(label => plainLabel(label, 60)).filter(Boolean) : [];
   const endsOn = typeof item.ends_at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.ends_at) &&
     Number.isFinite(Date.parse(item.ends_at)) && new Date(item.ends_at).toISOString().startsWith(item.ends_at) ? item.ends_at : null;
@@ -21,6 +46,11 @@ function catalogDetails(item) {
     description: plainLabel(item.gives, 240),
     models: [...new Set(models)],
     cycle: ['day', 'month', 'new', 'limited'].includes(item.cycle) ? item.cycle : 'other',
+    ...(plainLabel(item.cycle_label, 12) && { cycleLabel: plainLabel(item.cycle_label, 12) }),
+    ...(claimUrl(item.claim_url) && { claimUrl: claimUrl(item.claim_url) }),
+    ...(Number.isFinite(value) && value > 0 && value < 1_000_000 && { valueYuan: Math.round(value * 100) / 100 }),
+    ...(verifiedOn && { verifiedAt: verifiedOn }),
+    ...(item.has_guide === true && { hasGuide: true }),
     ...(endsOn && { endsOn }),
   };
 }
@@ -56,7 +86,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         jsonrpc: '2.0', id: 1, method: 'tools/call',
-        params: { name: 'list_daily_wool', arguments: { api_only: true, limit: 12 } },
+        params: { name: 'list_daily_wool', arguments: { api_only: true, limit: catalogLimit } },
       }),
     });
     const envelope = JSON.parse(body);
@@ -65,7 +95,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
       throw new Error('invalid_public_catalog');
     }
     const entries = new Map();
-    for (const item of items.slice(0, 12)) {
+    for (const item of items.slice(0, catalogLimit)) {
       const id = item?.slug;
       if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(id) || entries.has(id)) continue;
       entries.set(id, catalogDetails(item));
@@ -84,6 +114,14 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
     }
     return { status: 'ok', amount, resetUtc: resetTime[1] };
   }, now, officialUrl);
+
+  const openrouter = cachePublicSource(async () => {
+    // The limits page is a large docs page; its table sits past the default 256 KiB cap.
+    const text = htmlToText(await readPublicText(fetch, openrouterUrl, { maxBytes: 640 * 1024 }));
+    const checks = [/Free usage limits/i, /Requests per day/i, /Less than 10\s*20\s*50/, /At least 10\s*20\s*1000/];
+    if (!checks.every(pattern => pattern.test(text))) return { status: 'rules_changed' };
+    return { status: 'ok', amount: 50, bonus: 1000 };
+  }, now, openrouterUrl);
 
   function cloudflare(source) {
     const verified = source.status === 'ok';
@@ -106,6 +144,28 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
     };
   }
 
+  function openrouterFree(source) {
+    const verified = source.status === 'ok';
+    return {
+      id: openrouterId,
+      provider: 'OpenRouter',
+      kind: 'rate_limited_free',
+      title: 'Free models daily requests',
+      officialUrl: openrouterUrl,
+      claimUrl: 'https://openrouter.ai/models?q=free',
+      evidenceUrls: [openrouterUrl],
+      verificationStatus: verified ? 'verified' : 'unverified',
+      observedAt: source.observedAt,
+      ...(verified && {
+        verifiedAt: source.observedAt,
+        allocation: { amount: source.amount, unit: 'requests', period: 'day', bonus: source.bonus },
+      }),
+      eligibilityStatus: 'unknown',
+      claimMethod: 'manual',
+      automationAllowed: 'unknown',
+    };
+  }
+
   return {
     async verify() {
       const source = await official();
@@ -117,11 +177,12 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
       };
     },
     async scan() {
-      const [market, provider] = await Promise.all([catalog(), official()]);
+      const [market, provider, freeModels] = await Promise.all([catalog(), official(), openrouter()]);
       const entries = market.entries ?? new Map();
-      const candidates = [...entries].filter(([id]) => id !== cloudflareId).map(([id, catalog]) => ({
+      const candidates = [...entries].filter(([id]) => id !== cloudflareId && id !== openrouterId).map(([id, catalog]) => ({
         id,
         catalog,
+        ...(catalog.claimUrl && { claimUrl: catalog.claimUrl }),
         evidenceUrls: [`${catalogPage}/${id}`],
         observedAt: market.observedAt,
         verificationStatus: 'unverified',
@@ -129,6 +190,12 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
         automationAllowed: 'unknown',
       }));
       const known = cloudflare(provider);
+      const free = openrouterFree(freeModels);
+      if (entries.has(openrouterId)) {
+        free.evidenceUrls.push(`${catalogPage}/${openrouterId}`);
+        free.catalog = entries.get(openrouterId);
+        free.claimUrl ??= entries.get(openrouterId).claimUrl;
+      }
       if (entries.has(cloudflareId)) {
         known.evidenceUrls.push(`${catalogPage}/${cloudflareId}`);
         known.catalog = entries.get(cloudflareId);
@@ -136,8 +203,8 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
       return {
         scope: 'public_discovery_only',
         observedAt: new Date(now()).toISOString(),
-        sources: [market, provider].map(({ url, status, observedAt }) => ({ url, status, observedAt })),
-        opportunities: [known, ...candidates],
+        sources: [market, provider, freeModels].map(({ url, status, observedAt }) => ({ url, status, observedAt })),
+        opportunities: [known, free, ...candidates],
       };
     },
   };

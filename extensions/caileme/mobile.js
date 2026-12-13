@@ -10,6 +10,8 @@ const date = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
 const time = iso => new Date(iso).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 let items = [];
 let selected = 'all';
+let query = '';
+let claimableOnly = false;
 
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -18,9 +20,13 @@ function node(tag, text) {
 }
 function external(text, href) {
   const a = node('a', text + ' ↗');
-  a.href = href;
+  try { a.href = new URL(href, location.href).href; } catch { return a; }
   a.rel = 'noopener noreferrer';
   return a;
+}
+function claimOf(item) {
+  try { const url = new URL(item.claimUrl ?? item.catalog?.claimUrl ?? '', location.href); return url.protocol === 'https:' ? url.href : null; }
+  catch { return null; }
 }
 function line(...children) {
   const row = node('div');
@@ -67,7 +73,22 @@ function card(item) {
     const text = info.description || '额度和限制请查看来源。';
     text.split(/(\d[\d,.]*\s*(?:万\s*)?(?:词元|美元|次|元|天)|免费调用|均免费)/g).forEach((part, i) => detail.append(i % 2 ? node('strong', part) : part));
   }
-  article.append(line(headline, external(`${cycles[cycle(item)]} · ${label}`, cf ? pricing : `${market}/${item.id}`)), detail);
+  const head = line(headline, external(`${cycles[cycle(item)]} · ${label}`, cf ? pricing : `${market}/${item.id}`));
+  const claim = claimOf(item);
+  const value = info.valueYuan ? node('span', `约 ¥${info.valueYuan}`) : null;
+  if (value) value.className = 'price';
+  article.append(head, detail);
+  if (info.endsOn) article.append(node('small', `截止 ${info.endsOn}`));
+  const foot = node('div');
+  foot.className = 'foot';
+  if (value) foot.append(value);
+  if (claim) {
+    const a = external('去领取', claim);
+    a.className = 'claim';
+    a.title = `官方领取入口 · ${new URL(claim).hostname}`;
+    foot.append(a);
+  }
+  if (foot.childNodes.length) article.append(foot);
   if (info.endsOn) article.append(node('small', `截止 ${info.endsOn}`));
   if (info.models?.length) {
     article.append(node('small', `示例 · ${info.models.slice(0, 2).join(' · ')}`));
@@ -80,16 +101,20 @@ function card(item) {
   return article;
 }
 function updateList() {
-  const shown = items.filter(item => selected === 'all' || cycle(item) === selected);
+  const needle = query.trim().toLowerCase();
+  const shown = items.filter(item => (selected === 'all' || cycle(item) === selected)
+    && (!claimableOnly || claimOf(item))
+    && (!needle || [item.catalog?.vendor, item.id, item.catalog?.description, ...(item.catalog?.models ?? [])].join(' ').toLowerCase().includes(needle)));
   el('count').textContent = `${shown.length} / ${items.length} 项`;
   for (const button of el('filters').children) button.setAttribute('aria-pressed', String(button.value === selected));
-  el('offers').replaceChildren(...shown.map(card));
+  el('offers').replaceChildren(...(shown.length ? shown.map(card) : [node('p', '没有符合条件的渠道，换个关键词试试。')]));
 }
 function render(scan) {
   renderVoucher(scan.opportunities.find(item => item.id === silicon));
   items = scan.opportunities.filter(item => /^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id) && item.id !== silicon);
   const keys = Object.keys(cycles).filter(key => key === 'all' || items.some(item => cycle(item) === key));
   if (!keys.includes(selected)) selected = 'all';
+  el('claimable').hidden = !items.some(claimOf);
   el('filters').replaceChildren(...keys.map(key => {
     const button = node('button', cycles[key]);
     button.value = key;
@@ -97,7 +122,8 @@ function render(scan) {
     return button;
   }));
   updateList();
-  const names = new Map([[market, '模真真'], [pricing, 'Cloudflare'], [rules, '硅基流动']]);
+  const names = new Map([[market, '模真真'], [pricing, 'Cloudflare'], [rules, '硅基流动'],
+    ['https://openrouter.ai/docs/api-reference/limits', 'OpenRouter 官方限额']]);
   const rows = scan.sources.filter(s => names.has(s.url)).map(s => line(external(names.get(s.url), s.url), node('span', `${s.status === 'ok' ? '已读取' : '需复核'} · ${time(s.observedAt)}`)));
   el('sources').querySelector('div').replaceChildren(...rows);
   el('sources').hidden = false;
@@ -121,4 +147,6 @@ async function refresh() {
   }
 }
 el('refresh').onclick = refresh;
+el('query').oninput = event => { query = event.target.value; updateList(); };
+el('claimable').onclick = () => { claimableOnly = !claimableOnly; el('claimable').setAttribute('aria-pressed', String(claimableOnly)); updateList(); };
 void refresh();

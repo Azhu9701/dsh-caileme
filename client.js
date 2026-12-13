@@ -113,6 +113,10 @@ window.__ModuleLoader__.load({
       more: '羊毛集市', rule: '规则已核对', quotaChecked: '额度已核对', source: '待核对', sample: '示例',
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
+      searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
+      channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
+      openDetail: '详情', claimTitle: '官方领取入口', requests: '次请求 / 天', bonusRequests: '累计充值 $10 后',
+      source_openrouter: 'OpenRouter 官方限额',
       modelOrigin: '模型示例来自模真真，实际可用性以平台为准。', cfReset: '北京时间', cfClock: '重置',
       voucher: '通用代金券', offerName: '硅基流动 · 认证奖励券', qualified: '国内站首次实名认证可领一张，有效期 180 天。资格以控制台为准。',
       go: '去官网领取 ↗', already: '已领过，核对到账', viewLedger: '查看官方券列表 ↗', reopen: '重新打开活动页 ↗',
@@ -150,6 +154,10 @@ window.__ModuleLoader__.load({
       more: 'Offer market', rule: 'Rules checked', quotaChecked: 'Quota checked', source: 'Unverified', sample: 'Examples',
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
+      searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
+      channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
+      openDetail: 'Details', claimTitle: 'Official claim page', requests: 'requests / day', bonusRequests: 'after $10 lifetime top-up',
+      source_openrouter: 'OpenRouter limits',
       modelOrigin: 'Example models from Mozhenzhen. Check availability with the provider.', cfReset: 'Resets at', cfClock: 'UTC',
       voucher: 'General voucher', offerName: 'SiliconFlow · Verification voucher', qualified: 'Identity verification required. Once per account, valid for 180 days.',
       go: 'Claim on site ↗', already: 'Verify an existing voucher', viewLedger: 'View official vouchers ↗', reopen: 'Reopen campaign ↗',
@@ -279,6 +287,14 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-picks button {font-size:13px;min-height:28px;padding:3px 9px;background:transparent;border:1px solid transparent; color:var(--dsw-alias-label-secondary);border-radius:20px;}
       .caileme-panel .cm-picks button[aria-pressed=true] {color:var(--cm-ink);background:color-mix(in srgb,var(--cm-ink) 9%,var(--cm-paper));font-weight:600;}
       .caileme-panel .cm-picks span {margin-left:4px;font-size:12px}
+      .caileme-panel .cm-searchbox {position:relative;flex:1 1 190px;min-width:0;max-width:300px;}
+      .caileme-panel .cm-searchbox input {width:100%;box-sizing:border-box;min-height:30px;padding:4px 10px 4px 28px;border-radius:9px;font-size:13px;}
+      .caileme-panel .cm-searchbox svg {position:absolute;inset-inline-start:9px;top:50%;transform:translateY(-50%);opacity:.55;pointer-events:none;}
+      .caileme-panel .cm-offerfoot {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+      .caileme-panel .cm-offerfoot .cm-claim {margin-inline-start:auto;font-size:12px;font-weight:600;padding:2px 9px;border-radius:7px;color:var(--tone);background:color-mix(in srgb,var(--tone) 11%,var(--cm-paper));}
+      .caileme-panel .cm-offerfoot .cm-claim:hover {background:color-mix(in srgb,var(--tone) 18%,var(--cm-paper));}
+      .caileme-panel .cm-value {font-size:12px;font-weight:650;color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
+      .caileme-panel .cm-detail-link {font-size:12px;color:var(--dsw-alias-label-secondary);}
       .caileme-panel .cm-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
       .caileme-panel .cm-offer {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;padding:11px 14px;border-radius:13px;background:color-mix(in srgb,var(--tone) 5%,var(--cm-paper));border:1px solid color-mix(in srgb,var(--tone) 21%,var(--cm-paper));}
       .caileme-panel .cm-offer .cm-line {gap:4px 8px;}
@@ -657,6 +673,19 @@ window.__ModuleLoader__.load({
     }
 
     const cycleOf = item => item.allocation?.period ?? item.catalog?.cycle ?? 'other';
+    // Claim pages come from many vendors; the panel shows the host on hover and the
+    // data layer already dropped credentials, ports, private hosts and reserved TLDs.
+    const claimOf = item => {
+      const raw = item.claimUrl ?? item.catalog?.claimUrl;
+      if (typeof raw !== 'string' || raw.length > 240) return null;
+      let url;
+      try { url = new URL(raw); } catch { return null; }
+      if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+      return /^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i.test(url.hostname) ? url.href : null;
+    };
+    const orderOffers = (a, b) => (Number(Boolean(claimOf(b))) - Number(Boolean(claimOf(a)))) ||
+      (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0) || String(a.catalog?.vendor ?? a.id).localeCompare(String(b.catalog?.vendor ?? b.id), 'zh');
+
     function Offer({ item, t, locale }) {
       const [more, setMore] = useState(false);
       const { id, catalog, allocation } = item;
@@ -666,45 +695,74 @@ window.__ModuleLoader__.load({
       const cycle = cycleOf(item);
       const ended = catalog?.endsOn && catalog.endsOn < today();
       const models = catalog?.models ?? [];
+      const claim = claimOf(item);
       const visibleCount = 2;
       let description = catalog?.description || t('detailsMissing');
       if (allocation) {
-        const hour = Number(allocation.resetUtc.slice(0, 2));
-        const time = locale === 'zh' ? `${String((hour + 8) % 24).padStart(2, '0')}${allocation.resetUtc.slice(2)}` : allocation.resetUtc;
-        description = `${new Intl.NumberFormat(locale).format(allocation.amount)} ${t('allocation')} · ${t('cfReset')} ${time} ${t('cfClock')}`;
+        const label = allocation.unit === 'requests' ? t('requests') : t('allocation');
+        description = `${new Intl.NumberFormat(locale).format(allocation.amount)} ${label}`;
+        if (allocation.resetUtc) {
+          const hour = Number(allocation.resetUtc.slice(0, 2));
+          const time = locale === 'zh' ? `${String((hour + 8) % 24).padStart(2, '0')}${allocation.resetUtc.slice(2)}` : allocation.resetUtc;
+          description += ` · ${t('cfReset')} ${time} ${t('cfClock')}`;
+        }
+        if (allocation.bonus) description += ` · ${t('bonusRequests')} ${allocation.bonus}`;
       }
       return h('article', { className: 'cm-offer', 'aria-label': name, style: { '--tone': `var(--cm-${tone})` }, 'data-ended': ended || undefined },
         h('div', { className: 'cm-line' },
           h('div', { className: 'cm-brand' }, h('span', { className: 'cm-logo', 'aria-hidden': true }, mark), h('b', null, name),
             h('span', { className: 'cm-badge' }, t(ended ? 'past' : cycle === 'other' ? 'otherCycle' : cycle))),
           verified ? h('a', { className: 'cm-verified', href: trustedUrl(item.officialUrl)?.href, rel: 'noopener noreferrer', target: '_blank' }, `✓ ${t(allocation ? 'quotaChecked' : 'rule')} ↗`)
-            : link(item.catalog && item.evidenceUrls?.length > 1 ? item.evidenceUrls[1] : item.evidenceUrls?.[0], `${t('source')} ↗`)),
+            : link(item.evidenceUrls?.[1] ?? item.evidenceUrls?.[0], `${t('source')} ↗`)),
         h('p', { className: 'cm-benefit' }, benefitText(description)),
         (models.length > 0 || catalog?.endsOn) && h('div', { className: 'cm-examples', title: t('modelOrigin') },
           catalog?.endsOn && h('time', { dateTime: catalog.endsOn }, `${t('ends')} ${catalog.endsOn}`),
           models.length > 0 && h('span', null, `${t('sample')} · `, (more ? models : models.slice(0, visibleCount)).join(' · ')),
           models.length > visibleCount && button(more ? t('less') : `+${models.length - visibleCount}`, { 'aria-expanded': more,
-            'aria-label': `${name} · ${more ? t('less') : t('models')}`, onClick: () => setMore(!more) })));
+            'aria-label': `${name} · ${more ? t('less') : t('models')}`, onClick: () => setMore(!more) })),
+        h('div', { className: 'cm-offerfoot' },
+          catalog?.valueYuan && h('span', { className: 'cm-value' }, `${t('value')}${catalog.valueYuan}`),
+          catalog?.verifiedAt && h('span', { className: 'cm-hint' }, `${t('verifiedOn')} ${catalog.verifiedAt.slice(5)}`),
+          !verified && item.evidenceUrls?.[0] && link(item.evidenceUrls[0], t('openDetail'), { className: 'cm-detail-link' }),
+          claim && h('a', { className: 'cm-claim', href: claim, target: '_blank', rel: 'noopener noreferrer',
+            title: `${t('claimTitle')} · ${trustedUrl(claim)?.hostname ?? ''}` }, `${t('claim')} ↗`)));
     }
 
-    function Radar({ state, locale, t }) {
+    function Radar({ state, locale, t, busy }) {
       const [filter, setFilter] = useState('all');
+      const [query, setQuery] = useState('');
+      const [claimableOnly, setClaimableOnly] = useState(false);
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
       const items = scan.opportunities.filter(item => item.id !== offerId);
-      const cycles = ['all', 'day', 'month', 'new', 'limited', 'other'].map(key => ({ key,
-        items: key === 'all' ? items : items.filter(item => cycleOf(item) === key),
-      })).filter(group => group.items.length);
-      const active = cycles.find(group => group.key === filter) ?? cycles[0];
-      const sourceNames = { 'mozhenzhen.com': 'source_mozhenzhen', 'developers.cloudflare.com': 'source_cloudflare', 'www.siliconflow.cn': 'source_siliconflow' };
+      const claimable = item => claimOf(item) && !(item.catalog?.endsOn && item.catalog.endsOn < today());
+      const matching = item => {
+        if (!query.trim()) return true;
+        const text = [item.catalog?.vendor, item.id, item.catalog?.description, item.catalog?.cycleLabel, ...(item.catalog?.models ?? [])].join(' ').toLowerCase();
+        return text.includes(query.trim().toLowerCase());
+      };
+      const groups = ['all', 'day', 'month', 'new', 'limited', 'other'].map(key => ({ key,
+        items: items.filter(item => (key === 'all' || cycleOf(item) === key) && matching(item) && (!claimableOnly || claimable(item))),
+      })).filter(group => group.key === 'all' || group.items.length);
+      const active = groups.find(group => group.key === filter) ?? groups[0];
+      const claimableCount = items.filter(claimable).length;
+      const sourceNames = { 'mozhenzhen.com': 'source_mozhenzhen', 'developers.cloudflare.com': 'source_cloudflare', 'www.siliconflow.cn': 'source_siliconflow', 'openrouter.ai': 'source_openrouter' };
       return h('section', { className: 'cm-leads cm-stack' },
-        h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more')),
-          h('div', { className: 'cm-picks', role: 'group', 'aria-label': t('filter') }, cycles.map(({ key, items }) =>
-            button([t(key === 'other' ? 'otherCycle' : key), h('span', { key: 'count' }, items.length)], {
-              key, 'aria-pressed': active.key === key, onClick: () => setFilter(key),
-            })))),
-        active ? h('div', { className: 'cm-shelf' }, active.items.map(item => h(Offer, { key: item.id, item, locale, t })))
-          : h('p', { className: 'cm-muted' }, t('noOpportunities')),
+        h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more'), h('span', { className: 'cm-hint' }, ` ${items.length} ${t('channels')}`)),
+          h('div', { className: 'cm-searchbox' }, h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, 'aria-hidden': true },
+            h('circle', { cx: 11, cy: 11, r: 7 }), h('path', { d: 'm20 20-4-4' })),
+            h('input', { value: query, placeholder: t('searchOffers'), 'aria-label': t('searchOffers'), spellCheck: false,
+              onChange: event => { setQuery(event.target.value); setFilter('all'); } }))),
+        h('div', { className: 'cm-line cm-between' },
+          h('div', { className: 'cm-picks', role: 'group', 'aria-label': t('filter') }, groups.map(({ key, items: group }) =>
+            button([t(key === 'other' ? 'otherCycle' : key), h('span', { key: 'count' }, group.length)], {
+              key, 'aria-pressed': active?.key === key, onClick: () => setFilter(key),
+            }))),
+          claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
+            className: 'cm-plain cm-small', 'aria-pressed': claimableOnly, disabled: busy, onClick: () => setClaimableOnly(!claimableOnly) })),
+        h('div', { className: 'cm-shelf' },
+          ...(active?.items ?? []).slice().sort(orderOffers).map(item => h(Offer, { key: item.id, item, locale, t })),
+          !active?.items.length && h('p', { className: 'cm-muted' }, t('noMatch'))),
         h('div', { className: 'cm-fine cm-hint' }, t('modelOrigin'), link('https://mozhenzhen.com/wool', t('catalog'))),
         monitorError && h('p', { role: 'alert' }, message(t, monitorError)),
         h('details', { className: 'cm-muted', open: scan.sources.some(src => src.status !== 'ok') || undefined },
@@ -926,7 +984,7 @@ window.__ModuleLoader__.load({
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
               h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records') }),
-              h(Radar, { state, t, locale }))),
+              h(Radar, { state, t, locale, busy }))),
             tab === 'records' && h('section', { className: 'cm-stack' },
               h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
               h('p', { className: 'cm-muted' }, t(state.records.length ? 'planIntro' : 'noHistory')),

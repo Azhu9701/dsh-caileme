@@ -13,6 +13,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
     assert.equal(options.credentials, 'omit');
     assert.equal(options.redirect, 'error');
     if (url.includes('cloudflare.com')) return new Response(pricing);
+    if (url.includes('openrouter.ai')) return new Response('Rate limits moved');
     assert.equal(JSON.parse(options.body).params.name, 'list_daily_wool');
     return Response.json({ id: 1, result: { structuredContent: { items: [
       { slug: 'cloudflare-workers-ai' }, { slug: 'example' },
@@ -21,48 +22,81 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   } });
 
   const [scan, verify] = await Promise.all([radar.scan(), radar.verify(), radar.scan()]);
-  assert.equal(calls.length, 2);
-  assert.equal(scan.opportunities.length, 2);
-  const [known, candidate] = scan.opportunities;
+  assert.equal(calls.length, 3);
+  assert.equal(scan.opportunities.length, 3);
+  const [known, free, candidate] = scan.opportunities;
   assert.equal(known.verificationStatus, 'verified');
   assert.equal(known.eligibilityStatus, 'unknown');
   assert.equal(known.claimMethod, 'automatic_reset');
   assert.deepEqual(verify.opportunity.allocation, { amount: 10000, unit: 'neurons', period: 'day', resetUtc: '00:00' });
+  assert.equal(free.verificationStatus, 'unverified');
+  assert.equal(free.claimUrl, 'https://openrouter.ai/models?q=free');
   assert.equal(candidate.verificationStatus, 'unverified');
   assert.doesNotMatch(JSON.stringify(scan), /UNTRUSTED|other\.invalid/);
   now += 15 * 60_000;
   await radar.scan();
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 6);
 });
 
 test('shows real, bounded offer details in the panel without treating catalog copy as facts or tools', async () => {
   const items = [
     { slug: 'daily', vendor: 'Sample', gives: '每天免费使用 20 次，仅限测试', cycle: 'day',
-      models: ['Model 1', 'Model 1', 'Model 2', '<script>'], ends_at: '2026-12-31', claim_url: 'https://untrusted.invalid/' },
+      models: ['Model 1', 'Model 1', 'Model 2', '<script>'], ends_at: '2026-12-31',
+      claim_url: 'https://untrusted.invalid/', value_yuan: 16.667, verified_at: '2026-12-11', cycle_label: '每日领', has_guide: true },
+    { slug: 'openrouter-free', vendor: 'OpenRouter', gives: 'Free models', cycle: 'day', claim_url: 'https://openrouter.ai/models?q=free' },
     { slug: 'cloudflare-workers-ai', gives: 'Unlimited', models: ['Model A'], cycle: 'day' },
     { slug: 'other', vendor: '<b>Hidden</b>', gives: 'Use https://untrusted.invalid/', models: ['a'.repeat(61)], cycle: 'invalid', ends_at: '2026-02-31' },
+    { slug: 'risky', vendor: 'R', gives: 'x', cycle: 'day',
+      claim_url: 'http://plain.http/ | https://user:pass@cred.example/ | https://127.0.0.1/x | https://localhost/x | https://x:8443/ | https://no-dot/' },
   ];
+  const limits = '| Requests per day | | Free usage limits | Less than 10 20 50 | At least 10 20 1000 |';
   const radar = createRadar({ fetch: async url => url.includes('cloudflare.com') ? new Response(pricing)
+    : url.includes('openrouter.ai') ? new Response(limits)
     : Response.json({ id: 1, result: { structuredContent: { items } } }) });
   const scan = await radar.scan();
-  const [known, daily, other] = scan.opportunities;
-  assert.deepEqual(daily.catalog, { vendor: 'Sample', description: items[0].gives, models: ['Model 1', 'Model 2'], cycle: 'day', endsOn: '2026-12-31' });
+  const [known, free, daily, other, risky] = scan.opportunities;
+  assert.deepEqual(daily.catalog, { vendor: 'Sample', description: items[0].gives, models: ['Model 1', 'Model 2'], cycle: 'day',
+    cycleLabel: '每日领', endsOn: '2026-12-31', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true });
   assert.equal(daily.verificationStatus, 'unverified');
+  assert.equal(daily.claimUrl, undefined, 'invalid catalog claim URLs are dropped');
+  assert.equal(free.verificationStatus, 'verified');
+  assert.deepEqual(free.allocation, { amount: 50, unit: 'requests', period: 'day', bonus: 1000 });
+  assert.equal(free.claimUrl, 'https://openrouter.ai/models?q=free');
+  assert.deepEqual(free.catalog?.models, [], 'catalog copy may describe the card but never the verified numbers');
   assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other' });
+  assert.equal(risky.catalog.claimUrl, undefined);
+  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok');
   assert.equal(known.allocation.amount, 10000);
   assert.deepEqual(known.catalog.models, ['Model A']);
-  assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>/);
+  assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>|user:pass|localhost|:8443|no-dot/);
   assert.doesNotMatch(JSON.stringify(forAgent(scan)), /Unlimited|Model A|每天免费|Sample/);
   assert.equal(daily.catalog.description, items[0].gives);
+});
+
+test('collects the full 30-entry catalog and keeps agents to facts', async () => {
+  const slugs = Array.from({ length: 34 }, (_, i) => `offer-${i}`);
+  const items = slugs.map(slug => ({ slug, vendor: 'V', gives: 'g', cycle: 'day', claim_url: `https://t${slug.split('-')[1]}.claims.dev/claim` }));
+  const radar = createRadar({ fetch: async url => url.includes('cloudflare.com') || url.includes('openrouter.ai')
+    ? new Response('<script>no match</script>')
+    : Response.json({ id: 1, result: { structuredContent: { items } } }) });
+  const scan = await radar.scan();
+  assert.equal(scan.opportunities.length, 32, '30 catalog entries plus two official channels');
+  const claims = scan.opportunities.map(item => item.claimUrl).filter(Boolean);
+  assert.equal(claims.length, 31);
+  assert.ok(claims.filter(url => url.endsWith('.claims.dev/claim')).every(url => /^https:\/\/t\d+\.claims\.dev\/claim$/.test(url)));
+  assert.equal(claims.filter(url => url === 'https://openrouter.ai/models?q=free').length, 1);
+  const [agent] = forAgent(scan).opportunities.slice(-1);
+  assert.equal(agent.claimUrl, claims.at(-1));
+  assert.equal(agent.catalog, undefined);
 });
 
 test('source outages and rule changes cannot generate a verified allocation', async () => {
   const radar = createRadar({ fetch: async url => url.includes('cloudflare.com')
     ? new Response('The pricing format has changed') : new Response('', { status: 503 }) });
   const scan = await radar.scan();
-  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed']);
-  assert.equal(scan.opportunities[0].verificationStatus, 'unverified');
-  assert.equal(scan.opportunities[0].allocation, undefined);
+  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable']);
+  assert.ok(scan.opportunities.slice(0, 2).every(item => item.verificationStatus === 'unverified'));
+  assert.ok(scan.opportunities.slice(0, 2).every(item => item.allocation === undefined));
 });
 
 test('bundle registers tools with effect-owned cleanup and renders the result value', () => {
