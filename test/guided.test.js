@@ -89,7 +89,18 @@ test('the desktop shell origin is trusted, while its non-loopback twins are not'
     if (route.path.endsWith('/action')) handler = route.handler;
   } } };
   registerWelfareRoutes(ctx, welfare);
+  const callNoOrigin = async (host, site) => {
+    const req = Object.assign(Readable.from([Buffer.from('{"action":"plan"}')]), {
+      method: 'POST',
+      headers: { host, 'content-type': 'application/json', ...(site && { 'sec-fetch-site': site }) },
+      socket: { remoteAddress: '127.0.0.1' },
+    });
+    let status;
+    await handler(req, { writeHead: code => { status = code; }, end() {} }, { principal: { kind: 'owner' } });
+    return status;
+  };
   const call = async (origin, host = '127.0.0.1:53100', site) => {
+    if (origin === undefined) return callNoOrigin(host, site);
     const req = Object.assign(Readable.from([Buffer.from('{"action":"plan"}')]), {
       method: 'POST',
       headers: { host, origin, 'content-type': 'application/json', ...(site && { 'sec-fetch-site': site }) },
@@ -99,6 +110,7 @@ test('the desktop shell origin is trusted, while its non-loopback twins are not'
     await handler(req, { writeHead: code => { status = code; }, end() {} }, { principal: { kind: 'owner' } });
     return status;
   };
+  assert.equal(await call(undefined), 200, 'a forwarded request without Origin is trusted by the host fence');
   assert.equal(await call('dsh-app://app'), 200);
   assert.equal(await call('app://app'), 200);
   assert.equal(await call('dsh-app://evil', '127.0.0.1:53100'), 403);

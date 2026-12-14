@@ -1,4 +1,8 @@
 import { readPublicText } from './public-http.js';
+import { claimUrl, dateOnly, plainLabel } from './sanitize.js';
+import { mergeAggregatorEntries, readAggregators } from './aggregators.js';
+
+export { claimUrl } from './sanitize.js';
 
 const catalogUrl = 'https://mozhenzhen.com/api/mzz/mcp';
 const catalogPage = 'https://mozhenzhen.com/wool';
@@ -7,28 +11,6 @@ const cloudflareId = 'cloudflare-workers-ai';
 const openrouterId = 'openrouter-free';
 const openrouterUrl = 'https://openrouter.ai/docs/api_reference/limits';
 const catalogLimit = 30;
-
-// Text for the owner panel only. Never follow URLs or take actions from catalog copy.
-function plainLabel(value, limit) {
-  if (typeof value !== 'string' || value.length > limit ||
-      /[<>\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|(?:https?|javascript|data):|(?:sk-|ghp_|Bearer )[\w-]{12,}/i.test(value)) return '';
-  return value.replace(/\s+/g, ' ').trim();
-}
-
-// Sanitize claim links before they reach any UI. The catalog is untrusted data:
-// only plain public https origins survive, never credentials, ports, IPs or lookalike hosts.
-export function claimUrl(value) {
-  if (typeof value !== 'string' || value.length > 240) return null;
-  let url;
-  try { url = new URL(value); } catch { return null; }
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
-  const host = url.hostname;
-  if (!/^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i.test(host)) return null;
-  if (/^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(host)) return null;
-  if (/\.(?:localhost|local|internal|invalid|test|example|onion)$/i.test(host)) return null;
-  url.hash = '';
-  return url.href;
-}
 
 function htmlToText(raw) {
   return raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ')
@@ -80,6 +62,19 @@ function cachePublicSource(load, now, url) {
 }
 
 export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
+  let aggregatedCache;
+  let aggregatedExpires = 0;
+  let aggregatedPending;
+  function readAggregated() {
+    if (now() < aggregatedExpires) return Promise.resolve(aggregatedCache);
+    aggregatedPending ??= readAggregators({ fetch, now }).then(results => {
+      aggregatedCache = results;
+      aggregatedExpires = now() + (results.every(result => result.status === 'ok') ? 15 * 60_000 : 60_000);
+      return results;
+    }).finally(() => { aggregatedPending = undefined; });
+    return aggregatedPending;
+  }
+
   const catalog = cachePublicSource(async () => {
     const body = await readPublicText(fetch, catalogUrl, {
       method: 'POST',
@@ -177,7 +172,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
       };
     },
     async scan() {
-      const [market, provider, freeModels] = await Promise.all([catalog(), official(), openrouter()]);
+      const [market, provider, freeModels, aggregated] = await Promise.all([catalog(), official(), openrouter(), readAggregated()]);
       const entries = market.entries ?? new Map();
       const candidates = [...entries].filter(([id]) => id !== cloudflareId && id !== openrouterId).map(([id, catalog]) => ({
         id,
@@ -200,11 +195,16 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
         known.evidenceUrls.push(`${catalogPage}/${cloudflareId}`);
         known.catalog = entries.get(cloudflareId);
       }
+      const officialOffers = [known, free, ...candidates];
+      const opportunities = mergeAggregatorEntries(officialOffers, aggregated);
       return {
         scope: 'public_discovery_only',
         observedAt: new Date(now()).toISOString(),
-        sources: [market, provider, freeModels].map(({ url, status, observedAt }) => ({ url, status, observedAt })),
-        opportunities: [known, free, ...candidates],
+        sources: [
+          ...[market, provider, freeModels].map(({ url, status, observedAt }) => ({ url, status, observedAt })),
+          ...aggregated.map(({ url, status, observedAt }) => ({ url, status, observedAt })),
+        ],
+        opportunities,
       };
     },
   };

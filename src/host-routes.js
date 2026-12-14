@@ -15,6 +15,9 @@ function send(res, status, payload) {
 // web profile serves it from the loopback origin. Both are the same trusted UI.
 function sourceOf(req, protocol) {
   const origin = req.headers.origin;
+  // The host's own fence already rejects foreign hosts and cross-site fetches.
+  // A forwarded request from the desktop shell may carry no Origin at all.
+  if (origin === undefined) return 'absent';
   if (typeof origin !== 'string') return null;
   let source;
   try { source = new URL(origin); } catch { return null; }
