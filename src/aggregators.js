@@ -44,6 +44,20 @@ export const aggregators = [
     maxBytes: 64 * 1024,
     kind: 'newapi',
   },
+  {
+    id: 'free-llm-api-cn',
+    repo: 'HughPython/free-llm-api-cn',
+    file: 'README.md',
+    maxBytes: 64 * 1024,
+    kind: 'hugh',
+  },
+  {
+    id: 'free-llm-api-list',
+    repo: 'lifejx/free-llm-api-list',
+    file: 'providers.json',
+    maxBytes: 400 * 1024,
+    kind: 'lifejx',
+  },
 ];
 
 const perSourceLimit = 120;
@@ -332,9 +346,89 @@ function parseNewApi(markdown, source) {
   return entries;
 }
 
+function cleanAffiliate(href) {
+  try {
+    const url = new URL(href);
+    for (const key of ['aff', 'aff_code', 'code', 'utm_source', 'ref']) url.searchParams.delete(key);
+    return claimUrl(url.href) ?? undefined;
+  } catch { return undefined; }
+}
+
+// HughPython/free-llm-api-cn：「## 二、站点详解」里的 ### N. 名称 小节。
+function parseHugh(markdown, source) {
+  const text = String(markdown);
+  const at = text.indexOf('站点详解');
+  const body = at >= 0 ? text.slice(at) : text;
+  const entries = [];
+  for (const chunk of body.split(/^###\s+/m).slice(1)) {
+    if (entries.length >= perSourceLimit) break;
+    const lines = chunk.split('\n');
+    const name = plainLabel(lines[0].replace(/^\d+[.、]\s*/, '').trim(), 48);
+    const site = /\*\*网站\*\*[:：]\s*(?:<)?(https?:\/\/[^\s>]+)/.exec(chunk)?.[1]
+      ?? /\]\((https?:\/\/[^)]+)\)/.exec(chunk)?.[1];
+    const claim = site ? cleanAffiliate(site) : undefined;
+    if (!name || !claim) continue;
+    const pick = (label) => {
+      const m = new RegExp('\\*\\*' + label + '\\*\\*[:：]\\s*([^\\n]+)').exec(chunk);
+      return m ? stripTags(m[1]).slice(0, 120) : '';
+    };
+    const feature = pick('特点');
+    const welfare = pick('福利模式');
+    const pattern = pick('福利模式') || '';
+    const description = plainLabel([feature, welfare].filter(Boolean).join(' · '), 240);
+    entries.push({
+      id: `hugh-${entries.length}`,
+      catalog: { vendor: name, description, models: [], cycle: /每日签到|每天/.test(pattern) ? 'day' : 'other' },
+      claimUrl: claim,
+      evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+      observedAt: null,
+      verificationStatus: 'unverified',
+      eligibilityStatus: 'unknown',
+      automationAllowed: 'unknown',
+    });
+  }
+  return entries;
+}
+
+// lifejx/free-llm-api-list：providers.json，含免费类型/门槛/核验日期。
+function parseLifejx(data, source) {
+  const providers = Array.isArray(data?.providers) ? data.providers : [];
+  const entries = [];
+  for (const provider of providers.slice(0, perSourceLimit * 2)) {
+    if (entries.length >= perSourceLimit) break;
+    const name = plainLabel(provider?.name ?? '', 48);
+    const claim = cleanAffiliate(provider?.console ?? '');
+    if (!name || !claim) continue;
+    const policy = provider.policy ?? {};
+    const kind = plainLabel(policy.free_kind ?? '', 24);
+    const signup = policy.signup ?? {};
+    const ease = signup.phone === 'required' ? 'phone' : undefined;
+    const verifiedAt = dateOnly(policy.verified_at ?? '') ?? undefined;
+    const models = Object.keys(provider.models ?? {}).slice(0, 6);
+    const description = plainLabel([kind, signup.realname === 'required' ? '需实名' : ''].filter(Boolean).join(' · '), 240);
+    entries.push({
+      id: `lifejx-${entries.length}`,
+      catalog: {
+        vendor: name, description, models, cycle: kind.includes('一次性') ? 'new' : 'other',
+        ...(ease ? { ease } : {}),
+        ...(verifiedAt ? { verifiedAt } : {}),
+      },
+      claimUrl: claim,
+      evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+      observedAt: null,
+      verificationStatus: 'unverified',
+      eligibilityStatus: 'unknown',
+      automationAllowed: 'unknown',
+    });
+  }
+  return entries;
+}
+
 export function parseAggregator(source, data) {
   switch (source.kind) {
     case 'newapi': return parseNewApi(data, source);
+    case 'hugh': return parseHugh(data, source);
+    case 'lifejx': return parseLifejx(data, source);
     case 'providers': return parseProviders(data, source);
     case 'providers-list': return parseProvidersList(data, source);
     case 'mnfst': return parseMarkdownSections(data, source);

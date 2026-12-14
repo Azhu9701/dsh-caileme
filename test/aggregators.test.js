@@ -77,7 +77,7 @@ test('one broken source stays unavailable and never blocks or verifies others', 
     fetch: async url => url.includes('pacocartones') ? Response.json(hub) : new Response('', { status: 503 }),
     now: () => Date.parse('2026-12-14T00:00:00Z'),
   });
-  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
   assert.equal(results[0].entries.length, 2);
   assert.deepEqual(results[1].entries, []);
   assert.equal(results[1].observedAt, '2026-12-14T00:00:00.000Z');
@@ -194,4 +194,31 @@ test('domestic relay directory parses HTML table rows and strips affiliate param
   assert.equal(entries[1].claimUrl, 'https://anyrouter.top/register');
   assert.match(entries[1].catalog.description, /信任等级/);
   assert.doesNotMatch(JSON.stringify(entries), /aff=/);
+});
+
+test('hugh section parser reads 网站 link and welfare line; lifejx reads console, kind and phone gate', () => {
+  const md = [
+    '## 二、站点详解', '### 1. 维云模型', '- **网站**：<https://vsllm.com/register?aff=Zn6v>',
+    '- **特点**：无需绑卡。', '- **福利模式**：每日签到可领一天额度。', '### 2. 无链接', '- **特点**：x',
+  ].join('\n');
+  const hugh = parseAggregator({ kind: 'hugh', repo: 'H/f', file: 'README.md' }, md);
+  assert.equal(hugh.length, 1);
+  assert.equal(hugh[0].catalog.vendor, '维云模型');
+  assert.equal(hugh[0].claimUrl, 'https://vsllm.com/register');
+  assert.equal(hugh[0].catalog.cycle, 'day');
+  assert.match(hugh[0].catalog.description, /每日签到/);
+
+  const data = { providers: [
+    { name: '平台甲', console: 'https://a.example.dev/keys', policy: { free_kind: '长期免费', verified_at: '2026-09-30', signup: { phone: 'required' } }, models: { m1: {}, m2: {} } },
+    { name: '平台乙', console: 'https://b.example.dev/keys', policy: { free_kind: '一次性赠送', signup: { realname: 'required' } }, models: {} },
+    { name: '无入口', policy: { free_kind: '长期免费' } },
+  ] };
+  const lj = parseAggregator({ kind: 'lifejx', repo: 'l/f', file: 'providers.json' }, data);
+  assert.equal(lj.length, 2);
+  assert.equal(lj[0].catalog.ease, 'phone');
+  assert.equal(lj[0].catalog.cycle, 'other');
+  assert.equal(lj[0].catalog.verifiedAt, '2026-09-30');
+  assert.deepEqual(lj[0].catalog.models, ['m1', 'm2']);
+  assert.equal(lj[1].catalog.cycle, 'new');
+  assert.match(lj[1].catalog.description, /需实名/);
 });
