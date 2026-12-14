@@ -117,6 +117,11 @@ window.__ModuleLoader__.load({
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
+      refTab: '邀请码', refTitle: '我的邀请码', refIntro: '每个渠道存一条自己的邀请码。之后点「带我码去领取」会自动拼上，仅保存在本机。',
+      refChannel: '渠道', refCode: '邀请码', refTemplate: '链接模板（可选，含 {code} 占位）', refTemplateHint: '留空则在领取链接后加 ?ref=你的码；平台有自己的格式时填写模板，例如 https://example.com/signup?aff={code}',
+      refSave: '保存邀请码', refEmpty: '还没有保存邀请码。', refSaved: '已保存', refRemove: '移除',
+      refWithCode: '带我码去领取', refDisclosure: '含我的邀请码', refPick: '请选择一个渠道', refNeedCode: '请填写邀请码（字母、数字、点、横线、下划线，最多 64 字）',
+      refInvalidTemplate: '链接模板需为 https，并包含 {code} 占位；不能带账号密码或端口。', refBadge: '我的码',
       statsVerified: '官方已核对', statsClaimable: '可领取', heroHint: '聚合 11 个公开来源，英文原文自动译成中文。',
       openDetail: '详情', claimTitle: '官方领取入口', requests: '次请求 / 天', bonusRequests: '累计充值 $10 后',
       source_openrouter: 'OpenRouter 官方限额',
@@ -161,6 +166,11 @@ window.__ModuleLoader__.load({
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
+      refTab: 'Invite codes', refTitle: 'My invite codes', refIntro: 'Stored locally per channel. Claim links then carry your code automatically.',
+      refChannel: 'Channel', refCode: 'Invite code', refTemplate: 'Link template (optional, contains {code})', refTemplateHint: 'Leave empty to append ?ref=code; use a template when the platform expects its own format.',
+      refSave: 'Save code', refEmpty: 'No invite code saved yet.', refSaved: 'Saved', refRemove: 'Remove',
+      refWithCode: 'Claim with my code', refDisclosure: 'includes my invite code', refPick: 'Pick a channel', refNeedCode: 'Enter a code (letters, digits, . _ -, up to 64).',
+      refInvalidTemplate: 'Template must be https and contain {code}; no credentials or port.', refBadge: 'my code',
       statsVerified: 'Officially checked', statsClaimable: 'Claimable', heroHint: 'Aggregated from 11 public sources; English copy is translated.',
       openDetail: 'Details', claimTitle: 'Official claim page', requests: 'requests / day', bonusRequests: 'after $10 lifetime top-up',
       source_openrouter: 'OpenRouter limits',
@@ -701,6 +711,13 @@ window.__ModuleLoader__.load({
       return parts.map((part, i) => i % 2 && part.length < 24 ? h('strong', { key: i }, part) : part);
     }
 
+    function refUrl(claim, ref) {
+      if (!claim || !ref || typeof ref.code !== 'string') return null;
+      if (typeof ref.urlTemplate === 'string' && ref.urlTemplate.includes('{code}')) {
+        try { const u = new URL(ref.urlTemplate.replaceAll('{code}', encodeURIComponent(ref.code))); return u.protocol === 'https:' ? u.href : null; } catch { return null; }
+      }
+      try { const u = new URL(claim); u.searchParams.set('ref', ref.code); return u.href; } catch { return null; }
+    }
     const cycleOf = item => item.allocation?.period ?? item.catalog?.cycle ?? 'other';
     // Claim pages come from many vendors; the panel shows the host on hover and the
     // data layer already dropped credentials, ports, private hosts and reserved TLDs.
@@ -716,7 +733,7 @@ window.__ModuleLoader__.load({
       (Number(Boolean(claimOf(b))) - Number(Boolean(claimOf(a)))) ||
       (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0) || String(a.catalog?.vendor ?? a.id).localeCompare(String(b.catalog?.vendor ?? b.id), 'zh');
 
-    function Offer({ item, t, locale }) {
+    function Offer({ item, t, locale, referrals }) {
       const [more, setMore] = useState(false);
       const { id, catalog, allocation } = item;
       const [name, mark, tone] = Object.hasOwn(brands, id) ? brands[id] : [catalog?.vendor || id.replaceAll('-', ' '),
@@ -726,6 +743,8 @@ window.__ModuleLoader__.load({
       const ended = catalog?.endsOn && catalog.endsOn < today();
       const models = catalog?.models ?? [];
       const claim = claimOf(item);
+      const myRef = (referrals ?? []).find(r => r.id === id);
+      const claimed = claim && myRef ? refUrl(claim, myRef) : null;
       const visibleCount = 2;
       let description = catalog?.descriptionZh || catalog?.description || t('detailsMissing');
       if (allocation) {
@@ -757,11 +776,13 @@ window.__ModuleLoader__.load({
           catalog?.verifiedAt && h('span', { className: 'cm-hint' }, `${t('verifiedOn')} ${catalog.verifiedAt.slice(5)}`),
           catalog?.descriptionOriginal && h('span', { className: 'cm-hint', title: catalog.descriptionOriginal }, t('translatedFrom')),
           !verified && item.evidenceUrls?.[0] && link(item.evidenceUrls[0], t('openDetail'), { className: 'cm-detail-link' }),
-          claim && h('a', { className: 'cm-claim', href: claim, target: '_blank', rel: 'noopener noreferrer',
+          claimed && h('a', { className: 'cm-claim', href: claimed, target: '_blank', rel: 'noopener noreferrer',
+            title: `${t('refDisclosure')} · ${myRef.code}` }, `${t('refWithCode')} ↗`),
+          claim && !claimed && h('a', { className: 'cm-claim', href: claim, target: '_blank', rel: 'noopener noreferrer',
             title: `${t('claimTitle')} · ${trustedUrl(claim)?.hostname ?? ''}` }, `${t('claim')} ↗`)));
     }
 
-    function Radar({ state, locale, t, busy }) {
+    function Radar({ state, locale, t, busy, referrals }) {
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(false);
@@ -794,7 +815,7 @@ window.__ModuleLoader__.load({
           claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
             className: 'cm-plain cm-small', 'aria-pressed': claimableOnly, disabled: busy, onClick: () => setClaimableOnly(!claimableOnly) })),
         h('div', { className: 'cm-shelf' },
-          ...(active?.items ?? []).slice().sort(orderOffers).map(item => h(Offer, { key: item.id, item, locale, t })),
+          ...(active?.items ?? []).slice().sort(orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals })),
           !active?.items.length && h('p', { className: 'cm-muted' }, t('noMatch'))),
         h('div', { className: 'cm-fine cm-hint' }, t('modelOrigin'), link('https://mozhenzhen.com/wool', t('catalog'))),
         monitorError && h('p', { role: 'alert' }, message(t, monitorError)),
@@ -891,6 +912,44 @@ window.__ModuleLoader__.load({
         h('a', { className: 'cm-tip', href: tipUrl, target: '_blank', rel: 'noopener noreferrer', title: t('tipHint') },
           h('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true },
             h('path', { d: 'M12 21C9.7 19.4 2 13.9 2 8.3A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.3C22 13.9 14.3 19.4 12 21Z' })), t('tip')));
+    }
+
+    function Referrals({ state, t, run, busy }) {
+      const [channel, setChannel] = useState('');
+      const [code, setCode] = useState('');
+      const [tpl, setTpl] = useState('');
+      const [note, setNote] = useState(null);
+      const list = state.referrals ?? [];
+      const options = (state.lastScan?.opportunities ?? []).filter(o => o.claimUrl || o.catalog?.claimUrl)
+        .map(o => ({ id: o.id, label: o.catalog?.vendor || o.id }));
+      async function save(event) {
+        event.preventDefault();
+        if (!channel) { setNote(t('refPick')); return; }
+        if (!/^[\w.-]{1,64}$/.test(code.trim())) { setNote(t('refNeedCode')); return; }
+        const args = { id: channel, label: (options.find(o => o.id === channel)?.label) ?? '', code: code.trim() };
+        if (tpl.trim()) args.urlTemplate = tpl.trim();
+        const next = await run('save_referral', args);
+        if (next) { setNote(t('refSaved')); setCode(''); setTpl(''); }
+      }
+      return h('section', { className: 'cm-stack cm-referrals' },
+        h('h2', null, t('refTitle')),
+        h('p', { className: 'cm-muted' }, t('refIntro')),
+        !list.length && h('p', { className: 'cm-muted' }, t('refEmpty')),
+        list.map(ref => h('div', { className: 'cm-offer', key: ref.id },
+          h('div', { className: 'cm-brand' }, h('b', null, ref.label || ref.id), h('span', { className: 'cm-badge' }, ref.code)),
+          h('div', { className: 'cm-line' }, h('span', { className: 'cm-hint' }, ref.id),
+            button(t('refRemove'), { className: 'cm-plain cm-small', disabled: busy,
+              onClick: () => void run({ action: 'remove_referral', id: ref.id }) })))),
+        h('form', { className: 'cm-stack', onSubmit: save },
+          h('label', null, t('refChannel'),
+            h('select', { value: channel, onChange: e => setChannel(e.target.value), name: 'ref-channel' },
+              h('option', { value: '' }, '—'),
+              ...options.map(o => h('option', { key: o.id, value: o.id }, `${o.label} · ${o.id}`)))),
+          h('label', null, t('refCode'), h('input', { value: code, maxLength: 64, autoComplete: 'off', name: 'ref-code', onChange: e => setCode(e.target.value) })),
+          h('label', null, t('refTemplate'), h('input', { value: tpl, maxLength: 300, autoComplete: 'off', name: 'ref-template', placeholder: 'https://example.com/signup?aff={code}', onChange: e => setTpl(e.target.value) })),
+          h('p', { className: 'cm-muted cm-small' }, t('refTemplateHint')),
+          note && h('p', { className: 'cm-muted', role: 'status' }, note),
+          h('div', null, button(t('refSave'), { type: 'submit', className: 'cm-primary', disabled: busy }))));
     }
 
     function Panel({ getLocale, subscribe, translate }) {
@@ -999,8 +1058,8 @@ window.__ModuleLoader__.load({
           h('header', { className: 'cm-header' },
             h('div', { className: 'cm-toolbar' },
               h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title')),
-              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'report'].map(name =>
-                button(t(name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
+              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'referrals', 'report'].map(name =>
+                button(t(name === 'referrals' ? 'refTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
               h(RelayLink, { t }), h(SupportLinks, { t }),
               state ? h('div', { className: 'cm-line cm-tools' },
                 button([t('monitor'), h('i', { key: 'switch', 'aria-hidden': true })], {
@@ -1017,7 +1076,7 @@ window.__ModuleLoader__.load({
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
               h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records') }),
-              h(Radar, { state, t, locale, busy }))),
+              h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [] }))),
             tab === 'records' && h('section', { className: 'cm-stack' },
               h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
               h('p', { className: 'cm-muted' }, t(state.records.length ? 'planIntro' : 'noHistory')),
@@ -1025,6 +1084,7 @@ window.__ModuleLoader__.load({
                 resume: id => { select(id); go('radar'); } })),
               h('details', { className: 'cm-card' }, h('summary', null, t('resource')),
                 h(Resource, { t, locale, run, busy, resource: !state.resource?.recordId ? state.resource : null }))),
+            tab === 'referrals' && h(Referrals, { state, t, run, busy }),
             tab === 'report' && h(Report, { report: state.report, t, locale })),
         ),
       );

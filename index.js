@@ -5,6 +5,7 @@ import { createRadar, forAgent } from './src/radar.js';
 import { checkSiliconFlowMagpie } from './src/magpie.js';
 import { siliconFlowPlan } from './src/siliconflow.js';
 import { createTranslator } from './src/translate.js';
+import { createReferrals } from './src/referrals.js';
 import { createWelfare } from './src/welfare.js';
 
 export const name = 'dsh-caileme';
@@ -22,6 +23,7 @@ export function apply(ctx) {
     radar,
     plan: siliconFlowPlan,
     checkResource: checkSiliconFlowMagpie,
+    referrals: createReferrals({ file: join(profileDir, 'caileme', 'referrals.json') }),
   }) : undefined;
   if (welfare) ctx.effect(() => welfare.start());
   ctx.inject(['webServer'], webCtx => registerWelfareRoutes(webCtx, welfare));

@@ -1,7 +1,7 @@
 import { openSiliconFlowPreset } from './magpie.js';
 
 const actionErrors = new Map([
-  ['INVALID_INPUT', 400], ['RECORD_NOT_FOUND', 404], ['INVALID_TRANSITION', 409],
+  ['INVALID_INPUT', 400], ['INVALID_TEMPLATE', 400], ['RECORD_NOT_FOUND', 404], ['INVALID_TRANSITION', 409],
   ['PRIOR_VOUCHER', 409], ['PROVIDER_IN_USE', 409],
   ['CAMPAIGN_UNVERIFIED', 409], ['BASELINE_ALREADY_RECORDED', 409], ['LEDGER_CORRUPT', 503], ['storage_unavailable', 503],
 ]);
