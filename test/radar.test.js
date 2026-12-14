@@ -118,3 +118,26 @@ test('bundle registers tools with effect-owned cleanup and renders the result va
   disposers.forEach(dispose => dispose());
   assert.equal(tools.size, 0);
 });
+
+test('aggregator descriptions are translated through the shared translator, Chinese untouched', async () => {
+  const { translateDescriptions } = await import('../src/radar.js');
+  const items = [
+    { id: 'a', catalog: { description: 'Typically 1,000,000 tokens on openai/gpt-oss-120b for new users.' } },
+    { id: 'b', catalog: { description: '当您首次开通时发放免费额度。' } },
+    { id: 'c', catalog: { description: 'Free' } },
+    { id: 'd' },
+  ];
+  const calls = [];
+  const out = await translateDescriptions(items, async text => { calls.push(text); return '中文:' + text; });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /\u27e60\u27e7/, 'model identifiers are masked before translation');
+  assert.doesNotMatch(calls[0], /openai\/gpt-oss-120b/);
+  assert.equal(out[0].catalog.descriptionZh, '中文:Typically 1,000,000 tokens on openai/gpt-oss-120b for new users.');
+  assert.match(out[0].catalog.descriptionZh, /openai\/gpt-oss-120b/, 'identifiers are restored after translation');
+  assert.equal(out[0].catalog.descriptionOriginal, items[0].catalog.description);
+
+  assert.equal(out[1].catalog.descriptionZh, undefined);
+  assert.equal(out[2].catalog.descriptionZh, undefined, 'short copy is not worth a translation call');
+  const none = await translateDescriptions([{ id: 'e', catalog: { description: 'English only description here' } }], null);
+  assert.equal(none[0].catalog.descriptionZh, undefined);
+});

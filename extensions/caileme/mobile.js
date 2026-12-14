@@ -70,7 +70,7 @@ function card(item) {
     const hour = String((Number(utc[0]) + 8) % 24).padStart(2, '0');
     detail.append(node('strong', `${official.amount.toLocaleString('en-US')} Neurons / 天`), ` · 北京时间 ${hour}:${utc[1]} 重置`);
   } else {
-    const text = info.description || '额度和限制请查看来源。';
+    const text = info.descriptionZh || info.description || '额度和限制请查看来源。';
     text.split(/(\d[\d,.]*\s*(?:万\s*)?(?:词元|美元|次|元|天)|免费调用|均免费)/g).forEach((part, i) => detail.append(i % 2 ? node('strong', part) : part));
   }
   const head = line(headline, external(`${cycles[cycle(item)]} · ${label}`, cf ? pricing : `${market}/${item.id}`));

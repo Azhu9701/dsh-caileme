@@ -5,6 +5,47 @@ import { readOfficial } from './official.js';
 
 export { claimUrl } from './sanitize.js';
 
+const CJK = /[\u4e00-\u9fff]/;
+// 模型名/组织名是标识符，送翻前占位保护，避免被译成「闪存」这类词。
+const TOKENS = /(?:[A-Za-z][\w.-]*\/[\w.:-]+|\b(?:GLM|GPT|Qwen|Llama|Gemma|Mistral|DeepSeek|Claude|Gemini|Kimi|Grok|o[1-9])[\w.-]*)/g;
+
+function maskTokens(text) {
+  const saved = [];
+  const masked = text.replace(TOKENS, token => {
+    saved.push(token);
+    return `\u27e6${saved.length - 1}\u27e7`;
+  });
+  return { masked, saved };
+}
+
+function unmaskTokens(text, saved) {
+  return text.replace(/\u27e6(\d+)\u27e7/g, (match, index) => saved[Number(index)] ?? match);
+}
+
+// Aggregator copy is mostly English. Translate short factual descriptions through the
+// same DSH translator the panel already uses; cache lives in the profile directory.
+export async function translateDescriptions(items, translate, { limit = 80, concurrency = 6 } = {}) {
+  if (typeof translate !== 'function') return items;
+  const targets = items
+    .filter(item => typeof item.catalog?.description === 'string' && item.catalog.description.length >= 8 && !CJK.test(item.catalog.description))
+    .slice(0, limit);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, async () => {
+    for (;;) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= targets.length) return;
+      const item = targets[index];
+      const { masked, saved } = maskTokens(item.catalog.description);
+      const zh = await translate(masked);
+      if (zh && CJK.test(zh)) {
+        item.catalog = { ...item.catalog, descriptionZh: unmaskTokens(zh, saved), descriptionOriginal: item.catalog.description };
+      }
+    }
+  }));
+  return items;
+}
+
 // Verification ages: fresh for a month, aging to three, stale afterwards.
 export function applyFreshness(opportunities, nowMs) {
   return opportunities.map(item => {
@@ -221,7 +262,8 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
       }
       const officialOffers = [known, free, ...candidates];
       const pageResults = officials.filter(result => result.entries.length > 0);
-      const opportunities = applyFreshness(mergeAggregatorEntries(officialOffers, [...pageResults, ...aggregated]), now());
+      const merged = mergeAggregatorEntries(officialOffers, [...pageResults, ...aggregated]);
+      const opportunities = applyFreshness(await translateDescriptions(merged, translate), now());
       return {
         scope: 'public_discovery_only',
         observedAt: new Date(now()).toISOString(),

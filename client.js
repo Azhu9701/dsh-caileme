@@ -115,7 +115,7 @@ window.__ModuleLoader__.load({
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
-      stale: '核验已久', aging: '待复核',
+      stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       openDetail: '详情', claimTitle: '官方领取入口', requests: '次请求 / 天', bonusRequests: '累计充值 $10 后',
       source_openrouter: 'OpenRouter 官方限额',
       modelOrigin: '模型示例来自模真真，实际可用性以平台为准。', cfReset: '北京时间', cfClock: '重置',
@@ -157,7 +157,7 @@ window.__ModuleLoader__.load({
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
-      stale: 'Verification old', aging: 'Recheck due',
+      stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       openDetail: 'Details', claimTitle: 'Official claim page', requests: 'requests / day', bonusRequests: 'after $10 lifetime top-up',
       source_openrouter: 'OpenRouter limits',
       modelOrigin: 'Example models from Mozhenzhen. Check availability with the provider.', cfReset: 'Resets at', cfClock: 'UTC',
@@ -704,7 +704,7 @@ window.__ModuleLoader__.load({
       const models = catalog?.models ?? [];
       const claim = claimOf(item);
       const visibleCount = 2;
-      let description = catalog?.description || t('detailsMissing');
+      let description = catalog?.descriptionZh || catalog?.description || t('detailsMissing');
       if (allocation) {
         const label = allocation.unit === 'requests' ? t('requests') : t('allocation');
         description = `${new Intl.NumberFormat(locale).format(allocation.amount)} ${label}`;
@@ -732,6 +732,7 @@ window.__ModuleLoader__.load({
           catalog?.stale && h('span', { className: 'cm-stale' }, t('stale')),
           !catalog?.stale && catalog?.freshness === 'aging' && h('span', { className: 'cm-stale cm-aging' }, t('aging')),
           catalog?.verifiedAt && h('span', { className: 'cm-hint' }, `${t('verifiedOn')} ${catalog.verifiedAt.slice(5)}`),
+          catalog?.descriptionOriginal && h('span', { className: 'cm-hint', title: catalog.descriptionOriginal }, t('translatedFrom')),
           !verified && item.evidenceUrls?.[0] && link(item.evidenceUrls[0], t('openDetail'), { className: 'cm-detail-link' }),
           claim && h('a', { className: 'cm-claim', href: claim, target: '_blank', rel: 'noopener noreferrer',
             title: `${t('claimTitle')} · ${trustedUrl(claim)?.hostname ?? ''}` }, `${t('claim')} ↗`)));
