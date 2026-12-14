@@ -23,9 +23,23 @@ export const aggregators = [
     maxBytes: 640 * 1024,
     kind: 'providers-list',
   },
+  {
+    id: 'awesome-free-llm',
+    repo: 'mnfst/awesome-free-llm-apis',
+    file: 'README.md',
+    maxBytes: 400 * 1024,
+    kind: 'mnfst',
+  },
+  {
+    id: 'awesome-free-ai',
+    repo: 'RitOnchain/awesome-free-ai-apis',
+    file: 'providers/README.md',
+    maxBytes: 400 * 1024,
+    kind: 'rit-table',
+  },
 ];
 
-const perSourceLimit = 60;
+const perSourceLimit = 120;
 
 export function rawUrlOf(source) {
   return `https://raw.githubusercontent.com/${source.repo}/main/${source.file}`;
@@ -51,8 +65,9 @@ function numberSum(limits, keys) {
   return parts.join(' · ');
 }
 
-function entryForHttps(item, href, source) {
-  if (typeof href !== 'string' || !href.startsWith('https://')) return null;
+function entryForHttps(item, href, source, { requireClaim = true } = {}) {
+  const claim = typeof href === 'string' && href.startsWith('https://') ? href : null;
+  if (!claim && requireClaim) return null;
   const vendor = plainLabel(item?.name ?? '', 48);
   if (!vendor) return null;
   return {
@@ -143,8 +158,113 @@ function parseProvidersList(data, source) {
   return entries;
 }
 
+// Factual markdown helpers: headings, first prose paragraph, table rows. No prose
+// is kept verbatim beyond a short bounded description of the free tier.
+function stripLinks(text) {
+  return text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) =>
+    /https?:\/\//.test(href) ? `${label} (${href})` : label);
+}
+
+function toPlainLine(text) {
+  return plainLabel(text.replace(/[*_`#>]/g, '').trim(), 240);
+}
+
+function linkTarget(cell) {
+  const inside = /\((https?:\/\/[^)\s]+)\)/.exec(cell) ?? /\((https?:\/\/[^)\s]+)$/.exec(cell);
+  return inside ? inside[1] : null;
+}
+
+function parseMarkdownSections(markdown, source) {
+  const lines = String(markdown).split('\n');
+  const entries = [];
+  let current = null;
+  let models = [];
+  const flush = () => {
+    if (!current) return;
+    if (entries.length >= perSourceLimit) return;
+    const entry = entryForHttps({
+      name: current.name,
+      description: current.description,
+      models: [...new Set(models)].slice(0, 6),
+      cycle: /per day|daily|\/day|每天/i.test(current.description) ? 'day' : /per month|monthly|\/month|每月/i.test(current.description) ? 'month' : 'other',
+    }, current.claim, source);
+    if (entry) entries.push({
+      id: `mnfst-${entries.length}`,
+      catalog: entry,
+      ...(claimUrl(current.claim) && { claimUrl: claimUrl(current.claim) }),
+      evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+      observedAt: null,
+      verificationStatus: 'unverified',
+      eligibilityStatus: 'unknown',
+      automationAllowed: 'unknown',
+    });
+    current = null;
+    models = [];
+  };
+  for (const line of lines) {
+    const heading = /^###\s+\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/.exec(line);
+    if (heading) {
+      flush();
+      current = { name: plainLabel(stripLinks(heading[1]), 48), claim: heading[2], description: '' };
+      continue;
+    }
+    if (!current) continue;
+    if (current.description === '' && line.trim() && !line.startsWith('|') && !line.startsWith('#') && !/^base url/i.test(line)) {
+      current.description = toPlainLine(stripLinks(line));
+      continue;
+    }
+    if (line.startsWith('|')) {
+      const cells = line.split('|').slice(1, -1).map(cell => cell.trim());
+      const model = plainLabel(cells[0]?.replace(/^`|`$/g, ''), 60);
+      if (model && model.toLowerCase() !== 'model name' && !/^-+$/.test(model)) models.push(model);
+    }
+  }
+  flush();
+  return entries;
+}
+
+function parseProviderTable(markdown, source) {
+  const entries = [];
+  for (const line of String(markdown).split('\n')) {
+    if (entries.length >= perSourceLimit) break;
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').slice(1, -1).map(cell => cell.trim());
+    if (cells.length < 5 || /^-{2,}/.test(cells[0])) continue;
+    const name = plainLabel(stripLinks(cells[0]), 48).replace(/\s*\u{1F195}\s*/u, '').trim();
+    if (!name || /^provider$/i.test(name)) continue;
+    const whatFree = toPlainLine(stripLinks(cells[2] ?? ''));
+    const limits = toPlainLine(stripLinks(cells[3] ?? ''));
+    const lastCell = cells[cells.length - 1] ?? '';
+    const claim = claimUrl(linkTarget(lastCell) ?? linkTarget(cells[4] ?? '') ?? linkTarget(cells[0]) ?? '') ?? undefined;
+    const description = [whatFree, limits].filter(Boolean).join(' · ').slice(0, 240);
+    const entry = entryForHttps({
+      name,
+      description,
+      cycle: /per day|daily|\/day|每天/i.test(description) ? 'day' : /per month|monthly|\/month|每月/i.test(description) ? 'month' : 'other',
+    }, claim, source, { requireClaim: false });
+    if (!entry) continue;
+    entries.push({
+      id: `rit-${entries.length}`,
+      catalog: entry,
+      ...(claim && { claimUrl: claim }),
+      evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+      observedAt: null,
+      verificationStatus: 'unverified',
+      eligibilityStatus: 'unknown',
+      automationAllowed: 'unknown',
+    });
+  }
+  return entries;
+}
+
 export function parseAggregator(source, data) {
-  return source.kind === 'providers' ? parseProviders(data, source) : parseProvidersList(data, source);
+  switch (source.kind) {
+    case 'providers': return parseProviders(data, source);
+    case 'providers-list': return parseProvidersList(data, source);
+    case 'mnfst': return parseMarkdownSections(data, source);
+    case 'rit-table': return parseProviderTable(data, source);
+    default: return [];
+  }
 }
 
 // Returns one result per source: { source, status, entries }. A broken source never
@@ -154,7 +274,8 @@ export async function readAggregators({ fetch = globalThis.fetch, now = Date.now
     const url = rawUrlOf(source);
     try {
       const text = await readPublicText(fetch, url, { maxBytes: source.maxBytes });
-      const entries = parseAggregator(source, JSON.parse(text));
+      const data = source.file.endsWith('.json') ? JSON.parse(text) : text;
+      const entries = parseAggregator(source, data);
       return { source, url, status: 'ok', observedAt: new Date(now()).toISOString(), entries };
     } catch {
       return { source, url, status: 'unavailable', observedAt: new Date(now()).toISOString(), entries: [] };

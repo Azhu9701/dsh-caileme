@@ -32,6 +32,8 @@ footer {justify-content:center;gap:6px 22px;font-size:13px} .relay {--tone:var(-
 .bar nav {flex:1 1 auto}
 article .foot {display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
 article .price {font-size:12px;font-weight:650;color:var(--gold,#a06400)}
+article .stale {font-size:12px;font-weight:600;color:#d8a26a;padding:1px 8px;border-radius:6px;background:color-mix(in srgb,#d8a26a 14%,var(--surface))}
+article[data-stale=true] {opacity:.82}
 article .claim {margin-inline-start:auto;font-size:12px;font-weight:600;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,var(--surface));border-radius:7px;padding:1px 8px;min-height:26px}
 article .claim:active {filter:brightness(.94)}
 @media(min-width:620px){#offers{grid-template-columns:repeat(2,minmax(0,1fr))}}

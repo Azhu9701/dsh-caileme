@@ -22,7 +22,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   } });
 
   const [scan, verify] = await Promise.all([radar.scan(), radar.verify(), radar.scan()]);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 7);
   assert.equal(scan.opportunities.length, 3);
   const [known, free, candidate] = scan.opportunities;
   assert.equal(known.verificationStatus, 'verified');
@@ -35,7 +35,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   assert.doesNotMatch(JSON.stringify(scan), /UNTRUSTED|other\.invalid/);
   now += 15 * 60_000;
   await radar.scan();
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 14);
 });
 
 test('shows real, bounded offer details in the panel without treating catalog copy as facts or tools', async () => {
@@ -56,7 +56,7 @@ test('shows real, bounded offer details in the panel without treating catalog co
   const scan = await radar.scan();
   const [known, free, daily, other, risky] = scan.opportunities;
   assert.deepEqual(daily.catalog, { vendor: 'Sample', description: items[0].gives, models: ['Model 1', 'Model 2'], cycle: 'day',
-    cycleLabel: '每日领', endsOn: '2026-12-31', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true });
+    cycleLabel: '每日领', endsOn: '2026-12-31', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true, freshness: 'fresh' });
   assert.equal(daily.verificationStatus, 'unverified');
   assert.equal(daily.claimUrl, undefined, 'invalid catalog claim URLs are dropped');
   assert.equal(free.verificationStatus, 'verified');
@@ -65,7 +65,7 @@ test('shows real, bounded offer details in the panel without treating catalog co
   assert.deepEqual(free.catalog?.models, [], 'catalog copy may describe the card but never the verified numbers');
   assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other' });
   assert.equal(risky.catalog.claimUrl, undefined);
-  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok');
+  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok,ok,ok');
   assert.equal(known.allocation.amount, 10000);
   assert.deepEqual(known.catalog.models, ['Model A']);
   assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>|user:pass|localhost|:8443|no-dot/);
@@ -94,7 +94,7 @@ test('source outages and rule changes cannot generate a verified allocation', as
   const radar = createRadar({ fetch: async url => url.includes('cloudflare.com')
     ? new Response('The pricing format has changed') : new Response('', { status: 503 }) });
   const scan = await radar.scan();
-  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
   assert.ok(scan.opportunities.slice(0, 2).every(item => item.verificationStatus === 'unverified'));
   assert.ok(scan.opportunities.slice(0, 2).every(item => item.allocation === undefined));
 });

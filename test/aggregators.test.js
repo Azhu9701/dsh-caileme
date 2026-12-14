@@ -77,10 +77,74 @@ test('one broken source stays unavailable and never blocks or verifies others', 
     fetch: async url => url.includes('pacocartones') ? Response.json(hub) : new Response('', { status: 503 }),
     now: () => Date.parse('2026-12-14T00:00:00Z'),
   });
-  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable']);
+  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable']);
   assert.equal(results[0].entries.length, 2);
   assert.deepEqual(results[1].entries, []);
   assert.equal(results[1].observedAt, '2026-12-14T00:00:00.000Z');
+});
+
+test('markdown section source reads heading link, free-tier prose and model table', () => {
+  const md = [
+    '## Provider APIs',
+    '### [Cohere](https://go.manifest.build/cohere) 🇨🇦',
+    '',
+    'Free "Trial" API key, no credit card. 1,000 API calls/month. Non-commercial use only.',
+    '',
+    'Base URL: `https://api.cohere.com/v2`',
+    '',
+    '| Model Name | Context |',
+    '| --- | --- |',
+    '| `command-a` | 128K |',
+    '| `command-r` | 128K |',
+    '',
+    '### [Groq](https://go.manifest.build/groq)',
+    '',
+    'Permanent free tier. 30 RPM, 1,000 requests per day.',
+    '',
+  ].join('\n');
+  const entries = parseAggregator({ kind: 'mnfst', repo: 'm/a', file: 'README.md' }, md);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].catalog.vendor, 'Cohere');
+  assert.match(entries[0].catalog.description, /1,000 API calls\/month/);
+  assert.deepEqual(entries[0].catalog.models, ['command-a', 'command-r']);
+  assert.equal(entries[0].claimUrl, 'https://go.manifest.build/cohere');
+  assert.equal(entries[1].catalog.cycle, 'day');
+});
+
+test('provider table source maps sign-up column to the claim link and keeps limits', () => {
+  const md = [
+    '| Provider | Type | What\'s free | Limits | Sign-up |',
+    '|---|---|---|---|---|',
+    '| [Cloudflare Workers AI](../providers/cf.md) | Free tier | 16 free models, no card | 10,000 neurons/day | ✉️ |',
+    '| [BlockRun](../providers/br.md) 🆕 | Free tier | 9 open models | No published cap | [Get key](https://blockrun.ai/free) |',
+    '| [Bad](../providers/bad.md) | Free tier | x | y | [Get key](http://insecure.example/) |',
+  ].join('\n');
+  const entries = parseAggregator({ kind: 'rit-table', repo: 'r/a', file: 'providers/README.md' }, md);
+  assert.equal(entries.length, 3, 'rows without an http(s) sign-up link stay listed without a claim button');
+  assert.equal(entries[0].claimUrl, undefined);
+  assert.equal(entries[0].catalog.vendor, 'Cloudflare Workers AI');
+  assert.match(entries[0].catalog.description, /10,000 neurons\/day/);
+  assert.equal(entries[1].claimUrl, 'https://blockrun.ai/free');
+  assert.equal(entries[1].catalog.vendor, 'BlockRun');
+});
+
+test('freshness decays: fresh under 30 days, aging to 90, stale after', async () => {
+  const { applyFreshness } = await import('../src/radar.js');
+  const now = Date.parse('2026-12-14T00:00:00Z');
+  const day = 86_400_000;
+  const items = [
+    { id: 'a', catalog: { verifiedAt: '2026-12-01' } },
+    { id: 'b', catalog: { verifiedAt: '2026-11-01' } },
+    { id: 'c', catalog: { verifiedAt: '2026-08-01' } },
+    { id: 'd' },
+  ];
+  const [a, b, c, d] = applyFreshness(items, now);
+  assert.equal(a.catalog.freshness, 'fresh');
+  assert.equal(b.catalog.freshness, 'aging');
+  assert.equal(c.catalog.freshness, 'stale');
+  assert.equal(c.catalog.stale, true);
+  assert.equal(d.catalog, undefined);
+  void day;
 });
 
 test('raw and page links are fixed to the curated repositories', () => {

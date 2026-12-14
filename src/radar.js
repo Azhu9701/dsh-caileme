@@ -4,6 +4,17 @@ import { mergeAggregatorEntries, readAggregators } from './aggregators.js';
 
 export { claimUrl } from './sanitize.js';
 
+// Verification ages: fresh for a month, aging to three, stale afterwards.
+export function applyFreshness(opportunities, nowMs) {
+  return opportunities.map(item => {
+    const verifiedAt = item.catalog?.verifiedAt;
+    if (!verifiedAt || !Number.isFinite(Date.parse(verifiedAt))) return item;
+    const days = (nowMs - Date.parse(verifiedAt)) / 86_400_000;
+    const freshness = days > 90 ? 'stale' : days > 30 ? 'aging' : 'fresh';
+    return { ...item, catalog: { ...item.catalog, freshness, ...(freshness === 'stale' && { stale: true }) } };
+  });
+}
+
 const catalogUrl = 'https://mozhenzhen.com/api/mzz/mcp';
 const catalogPage = 'https://mozhenzhen.com/wool';
 const officialUrl = 'https://developers.cloudflare.com/workers-ai/platform/pricing/';
@@ -196,7 +207,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
         known.catalog = entries.get(cloudflareId);
       }
       const officialOffers = [known, free, ...candidates];
-      const opportunities = mergeAggregatorEntries(officialOffers, aggregated);
+      const opportunities = applyFreshness(mergeAggregatorEntries(officialOffers, aggregated), now());
       return {
         scope: 'public_discovery_only',
         observedAt: new Date(now()).toISOString(),

@@ -115,6 +115,7 @@ window.__ModuleLoader__.load({
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
+      stale: '核验已久', aging: '待复核',
       openDetail: '详情', claimTitle: '官方领取入口', requests: '次请求 / 天', bonusRequests: '累计充值 $10 后',
       source_openrouter: 'OpenRouter 官方限额',
       modelOrigin: '模型示例来自模真真，实际可用性以平台为准。', cfReset: '北京时间', cfClock: '重置',
@@ -156,6 +157,7 @@ window.__ModuleLoader__.load({
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
+      stale: 'Verification old', aging: 'Recheck due',
       openDetail: 'Details', claimTitle: 'Official claim page', requests: 'requests / day', bonusRequests: 'after $10 lifetime top-up',
       source_openrouter: 'OpenRouter limits',
       modelOrigin: 'Example models from Mozhenzhen. Check availability with the provider.', cfReset: 'Resets at', cfClock: 'UTC',
@@ -295,6 +297,10 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-offerfoot .cm-claim:hover {background:color-mix(in srgb,var(--tone) 18%,var(--cm-paper));}
       .caileme-panel .cm-value {font-size:12px;font-weight:650;color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
       .caileme-panel .cm-detail-link {font-size:12px;color:var(--dsw-alias-label-secondary);}
+      .caileme-panel .cm-stale {font-size:12px;font-weight:600;color:#a33b12;background:color-mix(in srgb,#a33b12 10%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
+      body[data-ds-dark-theme] .caileme-panel .cm-stale {color:#ffb38f;background:color-mix(in srgb,#ffb38f 14%,var(--cm-paper));}
+      .caileme-panel .cm-stale.cm-aging {color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));}
+      .caileme-panel article.cm-offer[data-stale=true] {opacity:.82;}
       .caileme-panel .cm-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
       .caileme-panel .cm-offer {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;padding:11px 14px;border-radius:13px;background:color-mix(in srgb,var(--tone) 5%,var(--cm-paper));border:1px solid color-mix(in srgb,var(--tone) 21%,var(--cm-paper));}
       .caileme-panel .cm-offer .cm-line {gap:4px 8px;}
@@ -683,7 +689,8 @@ window.__ModuleLoader__.load({
       if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
       return /^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i.test(url.hostname) ? url.href : null;
     };
-    const orderOffers = (a, b) => (Number(Boolean(claimOf(b))) - Number(Boolean(claimOf(a)))) ||
+    const orderOffers = (a, b) => (Number(Boolean(a.catalog?.stale)) - Number(Boolean(b.catalog?.stale))) ||
+      (Number(Boolean(claimOf(b))) - Number(Boolean(claimOf(a)))) ||
       (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0) || String(a.catalog?.vendor ?? a.id).localeCompare(String(b.catalog?.vendor ?? b.id), 'zh');
 
     function Offer({ item, t, locale }) {
@@ -708,7 +715,7 @@ window.__ModuleLoader__.load({
         }
         if (allocation.bonus) description += ` · ${t('bonusRequests')} ${allocation.bonus}`;
       }
-      return h('article', { className: 'cm-offer', 'aria-label': name, style: { '--tone': `var(--cm-${tone})` }, 'data-ended': ended || undefined },
+      return h('article', { className: 'cm-offer', 'aria-label': name, style: { '--tone': `var(--cm-${tone})` }, 'data-ended': ended || undefined, 'data-stale': catalog?.stale || undefined },
         h('div', { className: 'cm-line' },
           h('div', { className: 'cm-brand' }, h('span', { className: 'cm-logo', 'aria-hidden': true }, mark), h('b', null, name),
             h('span', { className: 'cm-badge' }, t(ended ? 'past' : cycle === 'other' ? 'otherCycle' : cycle))),
@@ -722,6 +729,8 @@ window.__ModuleLoader__.load({
             'aria-label': `${name} · ${more ? t('less') : t('models')}`, onClick: () => setMore(!more) })),
         h('div', { className: 'cm-offerfoot' },
           catalog?.valueYuan && h('span', { className: 'cm-value' }, `${t('value')}${catalog.valueYuan}`),
+          catalog?.stale && h('span', { className: 'cm-stale' }, t('stale')),
+          !catalog?.stale && catalog?.freshness === 'aging' && h('span', { className: 'cm-stale cm-aging' }, t('aging')),
           catalog?.verifiedAt && h('span', { className: 'cm-hint' }, `${t('verifiedOn')} ${catalog.verifiedAt.slice(5)}`),
           !verified && item.evidenceUrls?.[0] && link(item.evidenceUrls[0], t('openDetail'), { className: 'cm-detail-link' }),
           claim && h('a', { className: 'cm-claim', href: claim, target: '_blank', rel: 'noopener noreferrer',

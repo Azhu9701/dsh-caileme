@@ -78,10 +78,13 @@ function card(item) {
   const value = info.valueYuan ? node('span', `约 ¥${info.valueYuan}`) : null;
   if (value) value.className = 'price';
   article.append(head, detail);
+  if (info.stale) article.dataset.stale = 'true';
   if (info.endsOn) article.append(node('small', `截止 ${info.endsOn}`));
   const foot = node('div');
   foot.className = 'foot';
   if (value) foot.append(value);
+  if (info.stale) { const tag = node('span', '核验已久'); tag.className = 'stale'; foot.append(tag); }
+  else if (info.freshness === 'aging') { const tag = node('span', '待复核'); tag.className = 'stale aging'; foot.append(tag); }
   if (claim) {
     const a = external('去领取', claim);
     a.className = 'claim';
@@ -89,6 +92,7 @@ function card(item) {
     foot.append(a);
   }
   if (foot.childNodes.length) article.append(foot);
+  if (info.stale) article.dataset.stale = 'true';
   if (info.endsOn) article.append(node('small', `截止 ${info.endsOn}`));
   if (info.models?.length) {
     article.append(node('small', `示例 · ${info.models.slice(0, 2).join(' · ')}`));
