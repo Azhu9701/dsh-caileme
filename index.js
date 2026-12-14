@@ -4,14 +4,19 @@ import { createLedger } from './src/ledger.js';
 import { createRadar, forAgent } from './src/radar.js';
 import { checkSiliconFlowMagpie } from './src/magpie.js';
 import { siliconFlowPlan } from './src/siliconflow.js';
+import { createTranslator } from './src/translate.js';
 import { createWelfare } from './src/welfare.js';
 
 export const name = 'dsh-caileme';
 export const inject = { tools: true, profileContext: false };
 
 export function apply(ctx) {
-  const radar = createRadar();
   const profileDir = ctx.get('profileContext')?.dir;
+  const translate = createTranslator({
+    ctx,
+    cacheFile: typeof profileDir === 'string' && isAbsolute(profileDir) ? join(profileDir, 'caileme', 'translations.json') : undefined,
+  });
+  const radar = createRadar({ translate });
   const welfare = typeof profileDir === 'string' && isAbsolute(profileDir) ? createWelfare({
     ledger: createLedger({ file: join(profileDir, 'caileme', 'state.json') }),
     radar,

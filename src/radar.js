@@ -1,6 +1,7 @@
 import { readPublicText } from './public-http.js';
 import { claimUrl, dateOnly, plainLabel } from './sanitize.js';
 import { mergeAggregatorEntries, readAggregators } from './aggregators.js';
+import { readOfficial } from './official.js';
 
 export { claimUrl } from './sanitize.js';
 
@@ -72,7 +73,19 @@ function cachePublicSource(load, now, url) {
   };
 }
 
-export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
+export function createRadar({ fetch = globalThis.fetch, now = Date.now, translate = null } = {}) {
+  let officialCache;
+  let officialExpires = 0;
+  let officialPending;
+  function readOfficialPages() {
+    if (now() < officialExpires) return Promise.resolve(officialCache);
+    officialPending ??= readOfficial({ fetch, now, translate }).then(results => {
+      officialCache = results;
+      officialExpires = now() + (results.every(result => result.status === 'ok') ? 15 * 60_000 : 60_000);
+      return results;
+    }).finally(() => { officialPending = undefined; });
+    return officialPending;
+  }
   let aggregatedCache;
   let aggregatedExpires = 0;
   let aggregatedPending;
@@ -183,7 +196,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
       };
     },
     async scan() {
-      const [market, provider, freeModels, aggregated] = await Promise.all([catalog(), official(), openrouter(), readAggregated()]);
+      const [market, provider, freeModels, aggregated, officials] = await Promise.all([catalog(), official(), openrouter(), readAggregated(), readOfficialPages()]);
       const entries = market.entries ?? new Map();
       const candidates = [...entries].filter(([id]) => id !== cloudflareId && id !== openrouterId).map(([id, catalog]) => ({
         id,
@@ -207,13 +220,15 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now } = {}) {
         known.catalog = entries.get(cloudflareId);
       }
       const officialOffers = [known, free, ...candidates];
-      const opportunities = applyFreshness(mergeAggregatorEntries(officialOffers, aggregated), now());
+      const pageResults = officials.filter(result => result.entries.length > 0);
+      const opportunities = applyFreshness(mergeAggregatorEntries(officialOffers, [...pageResults, ...aggregated]), now());
       return {
         scope: 'public_discovery_only',
         observedAt: new Date(now()).toISOString(),
         sources: [
           ...[market, provider, freeModels].map(({ url, status, observedAt }) => ({ url, status, observedAt })),
           ...aggregated.map(({ url, status, observedAt }) => ({ url, status, observedAt })),
+          ...officials.map(result => ({ url: result.source.url, status: result.status, observedAt: result.observedAt })),
         ],
         opportunities,
       };

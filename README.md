@@ -22,7 +22,9 @@
 
 每张卡片带 **去领取 ↗** 按钮直达该平台的官方领取页，悬停可看目标域名。Cloudflare 每日额度与 OpenRouter 免费请求限额由官方页面自动核验；其余条目保留目录原始链接，标注待核对。模真真目录的「目录核实」日期仅供参考，不是官方核验。
 
-除模真真目录外，面板还会读取两个持续更新的 GitHub 资源整合仓库的数据集：[free-llm-api-hub](https://github.com/pacocartones/free-llm-api-hub)（95 家，含限速与最近核验日期）和 [Free-LLM-Collection](https://github.com/for-the-zero/Free-LLM-Collection)。只提取事实字段（名称、官方链接、免费额度、模型名），每张卡保留原始仓库与数据文件链接，标注待核对。与官方已核对渠道重叠的来源会自动去重，以官方为准。
+三家官方活动页（Google AI Studio 定价、阿里云百炼新人免费额度、智谱模型总览）会直接抓取并按稳定文案核验；英文页面的规则句先交给 DSH 内置翻译服务（与技术罗盘、思考过程翻译同一服务）转成中文再展示，失败时保留原文并标注待核对，不会伪造译文。
+
+除模真真目录外，面板还会读取持续更新的 GitHub 资源整合仓库的数据集：[free-llm-api-hub](https://github.com/pacocartones/free-llm-api-hub)（95 家，含限速与最近核验日期）和 [Free-LLM-Collection](https://github.com/for-the-zero/Free-LLM-Collection)。只提取事实字段（名称、官方链接、免费额度、模型名），每张卡保留原始仓库与数据文件链接，标注待核对。与官方已核对渠道重叠的来源会自动去重，以官方为准。
 
 公开目录的活动摘要和模型示例只供面板展示。官方已核对的额度以官方规则为准，待核对的条目保留模真真原始链接。展开「来源与监测时间」查看读取时间。`unavailable` 表示该来源读取失败，`rules_changed` 表示官方页面结构或规则有变化，需人工重新核对。
 
