@@ -117,7 +117,11 @@ window.__ModuleLoader__.load({
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
-      refTab: '邀请码', refTitle: '我的邀请码', refIntro: '每个渠道存一条自己的邀请码。之后点「带我码去领取」会自动拼上，仅保存在本机。',
+      claimsTab: '今日领取', claimsTitle: '今日领取', claimsLeft: '个可领', claimsBtn: '一键过一遍',
+      claimsMark: '已领，记一笔', claimsNext: '领到了，下一个', claimsSkip: '跳过', claimsExit: '退出',
+      claimsDone: '今天的都过完了，明天再来。', claimsProgress: '第', claimsAllDone: '今天没有待领的了。',
+      claimsHint: '点「去领取」会打开对应领取页（有邀请码自动带上）；领完点「已领，记一笔」就自动到下一个。',
+      claimsClaimedToday: '今天已领', claimsAutoNext: '自助', claimsOpen: '去领取', refTab: '邀请码', refTitle: '我的邀请码', refIntro: '每个渠道存一条自己的邀请码。之后点「带我码去领取」会自动拼上，仅保存在本机。',
       refChannel: '渠道', refCode: '邀请码', refTemplate: '链接模板（可选，含 {code} 占位）', refTemplateHint: '留空则在领取链接后加 ?ref=你的码；平台有自己的格式时填写模板，例如 https://example.com/signup?aff={code}',
       refSave: '保存邀请码', refEmpty: '还没有保存邀请码。', refSaved: '已保存', refRemove: '移除',
       refWithCode: '带我码去领取', refDisclosure: '含我的邀请码', refPick: '请选择一个渠道', refNeedCode: '请填写邀请码（字母、数字、点、横线、下划线，最多 64 字）',
@@ -166,7 +170,11 @@ window.__ModuleLoader__.load({
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
-      refTab: 'Invite codes', refTitle: 'My invite codes', refIntro: 'Stored locally per channel. Claim links then carry your code automatically.',
+      claimsTab: 'Today', claimsTitle: "Today's claims", claimsLeft: 'claimable', claimsBtn: 'Walk through all',
+      claimsMark: 'Claimed, log it', claimsNext: 'Claimed · next', claimsSkip: 'Skip', claimsExit: 'Exit',
+      claimsDone: "That's all for today. See you tomorrow.", claimsProgress: 'Step', claimsAllDone: 'Nothing left to claim today.',
+      claimsHint: 'Open takes you to the claim page (your invite code is attached when saved). Log it and move to the next.',
+      claimsClaimedToday: 'Claimed today', claimsAutoNext: 'auto', claimsOpen: 'Open', refTab: 'Invite codes', refTitle: 'My invite codes', refIntro: 'Stored locally per channel. Claim links then carry your code automatically.',
       refChannel: 'Channel', refCode: 'Invite code', refTemplate: 'Link template (optional, contains {code})', refTemplateHint: 'Leave empty to append ?ref=code; use a template when the platform expects its own format.',
       refSave: 'Save code', refEmpty: 'No invite code saved yet.', refSaved: 'Saved', refRemove: 'Remove',
       refWithCode: 'Claim with my code', refDisclosure: 'includes my invite code', refPick: 'Pick a channel', refNeedCode: 'Enter a code (letters, digits, . _ -, up to 64).',
@@ -606,7 +614,7 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M49 122q-2-12 11-13 10-4 13 5 5 10-8 13m72-9q-3-16-19-12l-12 4q-12 10 3 17l12-3', fill:'#fffefa' })));
     }
 
-    function Guide({ state, t, locale, run, busy, selected, select, viewRecords }) {
+    function Guide({ state, t, locale, run, busy, selected, select, viewRecords, referrals }) {
       const [mode, setMode] = useState('auto');
       const [wizard, setWizard] = useState(false);
       const [switching, setSwitching] = useState(false);
@@ -631,7 +639,8 @@ window.__ModuleLoader__.load({
         if (!target) return;
         choose(target.id);
         if (action === 'begin_handoff') {
-          window.open(campaign, '_blank', 'noopener,noreferrer');
+          const ref = (referrals ?? []).find(r => r.id === 'siliconflow-cn-verified');
+          window.open(ref ? (refUrl(campaign, ref) || campaign) : campaign, '_blank', 'noopener,noreferrer');
         } else if (target.status === 'credited' && target.expiresOn >= today() && target.remainingTenThousandths !== 0) {
           await run('check_resource', { recordId: target.id, providerId: target.providerId ?? 'siliconflow' });
         }
@@ -719,6 +728,13 @@ window.__ModuleLoader__.load({
       try { const u = new URL(claim); u.searchParams.set('ref', ref.code); return u.href; } catch { return null; }
     }
     const cycleOf = item => item.allocation?.period ?? item.catalog?.cycle ?? 'other';
+    const claimCycleRank = { day: 0, limited: 1, month: 2, new: 3, other: 4 };
+    function claimedInPeriod(claim, cycle, day) {
+      if (!claim) return false;
+      if (cycle === 'day') return claim.date === day;
+      if (cycle === 'month') return typeof claim.date === 'string' && claim.date.slice(0, 7) === day.slice(0, 7);
+      return true;
+    }
     // Claim pages come from many vendors; the panel shows the host on hover and the
     // data layer already dropped credentials, ports, private hosts and reserved TLDs.
     const claimOf = item => {
@@ -914,6 +930,52 @@ window.__ModuleLoader__.load({
             h('path', { d: 'M12 21C9.7 19.4 2 13.9 2 8.3A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.3C22 13.9 14.3 19.4 12 21Z' })), t('tip')));
     }
 
+    function Today({ state, t, locale, run, busy, referrals, go }) {
+      const [focus, setFocus] = useState(-1);
+      const claims = state.claims ?? [];
+      const scan = state.lastScan;
+      if (!scan) return null;
+      const day = today();
+      const claimOfSafe = item => claimOf(item);
+      const items = scan.opportunities.filter(item => claimOfSafe(item) && !(item.catalog?.endsOn && item.catalog.endsOn < day));
+      const claimFor = id => claims.find(c => c.id === id);
+      const done = item => claimedInPeriod(claimFor(item.id), cycleOf(item), day);
+      const pending = items.filter(item => !done(item))
+        .slice().sort((a, b) => (claimCycleRank[cycleOf(a)] ?? 4) - (claimCycleRank[cycleOf(b)] ?? 4)
+          || (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0));
+      const refOf = id => (referrals ?? []).find(r => r.id === id);
+      const hrefOf = item => { const c = claimOf(item); const r = refOf(item.id); return r ? (refUrl(c, r) || c) : c; };
+      const labelOf = item => refOf(item.id) ? `${t('claim')}（${t('refDisclosure')}）` : t('claim');
+      const mark = async id => { await run('mark_claimed', { id }); };
+      if (focus >= 0 && focus < pending.length) {
+        const item = pending[focus];
+        const name = item.catalog?.vendor || item.id;
+        return h('section', { className: 'cm-stack cm-today' },
+          h('div', { className: 'cm-line cm-between' },
+            h('h2', null, `${t('claimsTitle')} · ${t('claimsProgress')} ${focus + 1} / ${pending.length}`),
+            button(t('claimsExit'), { className: 'cm-plain', onClick: () => setFocus(-1) })),
+          h('p', { className: 'cm-muted' }, name, ' · ', item.catalog?.descriptionZh || item.catalog?.description || ''),
+          h('div', { className: 'cm-line' },
+            h('a', { className: 'cm-primary', href: hrefOf(item), target: '_blank', rel: 'noopener noreferrer' }, `${t('claimsOpen')} ↗`),
+            button(t('claimsNext'), { className: 'cm-primary', disabled: busy, onClick: async () => { await mark(item.id); setFocus(focus); } }),
+            button(t('claimsSkip'), { disabled: busy, onClick: () => setFocus(focus + 1) })),
+          h('p', { className: 'cm-small cm-muted' }, t('claimsHint')));
+      }
+      return h('section', { className: 'cm-stack cm-today' },
+        h('div', { className: 'cm-line cm-between' }, h('h2', null, t('claimsTitle')),
+          h('span', { className: 'cm-muted' }, `${pending.length} ${t('claimsLeft')} · ${t('claimsClaimedToday')} ${items.length - pending.length}`)),
+        pending.length ? h('div', null, button(t('claimsBtn'), { className: 'cm-primary', disabled: busy, onClick: () => setFocus(0) }))
+          : h('p', { className: 'cm-muted' }, t('claimsAllDone')),
+        h('p', { className: 'cm-small cm-muted' }, t('claimsHint')),
+        pending.map(item => h('div', { className: 'cm-offer', key: item.id },
+          h('div', { className: 'cm-line' },
+            h('div', { className: 'cm-brand' }, h('b', null, item.catalog?.vendor || item.id),
+              h('span', { className: 'cm-badge' }, t(cycleOf(item) === 'other' ? 'otherCycle' : cycleOf(item)))),
+            h('a', { className: 'cm-claim', href: hrefOf(item), target: '_blank', rel: 'noopener noreferrer', title: refOf(item.id) ? `${t('refDisclosure')} · ${refOf(item.id).code}` : undefined }, `${labelOf(item)} ↗`),
+            button(t('claimsMark'), { className: 'cm-plain cm-small', disabled: busy, onClick: () => void mark(item.id) })),
+          h('p', { className: 'cm-muted' }, item.catalog?.descriptionZh || item.catalog?.description || t('detailsMissing')))));
+    }
+
     function Referrals({ state, t, run, busy }) {
       const [channel, setChannel] = useState('');
       const [code, setCode] = useState('');
@@ -1058,8 +1120,8 @@ window.__ModuleLoader__.load({
           h('header', { className: 'cm-header' },
             h('div', { className: 'cm-toolbar' },
               h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title')),
-              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'records', 'referrals', 'report'].map(name =>
-                button(t(name === 'referrals' ? 'refTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
+              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'claims', 'records', 'referrals', 'report'].map(name =>
+                button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
               h(RelayLink, { t }), h(SupportLinks, { t }),
               state ? h('div', { className: 'cm-line cm-tools' },
                 button([t('monitor'), h('i', { key: 'switch', 'aria-hidden': true })], {
@@ -1075,7 +1137,7 @@ window.__ModuleLoader__.load({
           ),
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
-              h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records') }),
+              h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records'), referrals: state.referrals ?? [] }),
               h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [] }))),
             tab === 'records' && h('section', { className: 'cm-stack' },
               h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
@@ -1084,6 +1146,7 @@ window.__ModuleLoader__.load({
                 resume: id => { select(id); go('radar'); } })),
               h('details', { className: 'cm-card' }, h('summary', null, t('resource')),
                 h(Resource, { t, locale, run, busy, resource: !state.resource?.recordId ? state.resource : null }))),
+            tab === 'claims' && h(Today, { state, t, locale, run, busy, referrals: state.referrals ?? [], go }),
             tab === 'referrals' && h(Referrals, { state, t, run, busy }),
             tab === 'report' && h(Report, { report: state.report, t, locale })),
         ),

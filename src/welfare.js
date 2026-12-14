@@ -11,7 +11,7 @@ function requireCreditedRecord(state, id) {
   if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
-export function createWelfare({ ledger, radar, plan, checkResource, referrals, now = Date.now, clock = globalThis }) {
+export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, now = Date.now, clock = globalThis }) {
   let active = false;
   let generation = 0;
   let timer;
@@ -27,6 +27,7 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, n
       ...(nextScanAt === undefined ? {} : { nextScanAt }),
       ...(monitorError === undefined ? {} : { monitorError }),
       ...(referrals ? { referrals: await referrals.list() } : {}),
+      ...(claims ? { claims: await claims.list() } : {}),
       report: summarizeLedger(state.records),
     };
   }
@@ -157,6 +158,10 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, n
           if (check !== latestCatalogCheck) return state;
           return { ...state, resource };
         });
+      } else if (action === 'mark_claimed' || action === 'unmark_claimed') {
+        if (!claims) fail('INVALID_INPUT');
+        if (action === 'mark_claimed') await claims.mark(input);
+        else await claims.unmark(input);
       } else if (action === 'save_referral' || action === 'remove_referral') {
         if (!referrals) fail('INVALID_INPUT');
         if (action === 'save_referral') await referrals.save(input);
