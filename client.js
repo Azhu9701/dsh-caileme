@@ -116,6 +116,8 @@ window.__ModuleLoader__.load({
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
+      heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
+      statsVerified: '官方已核对', statsClaimable: '可领取', heroHint: '聚合 11 个公开来源，英文原文自动译成中文。',
       openDetail: '详情', claimTitle: '官方领取入口', requests: '次请求 / 天', bonusRequests: '累计充值 $10 后',
       source_openrouter: 'OpenRouter 官方限额',
       modelOrigin: '模型示例来自模真真，实际可用性以平台为准。', cfReset: '北京时间', cfClock: '重置',
@@ -158,6 +160,8 @@ window.__ModuleLoader__.load({
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
+      heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
+      statsVerified: 'Officially checked', statsClaimable: 'Claimable', heroHint: 'Aggregated from 11 public sources; English copy is translated.',
       openDetail: 'Details', claimTitle: 'Official claim page', requests: 'requests / day', bonusRequests: 'after $10 lifetime top-up',
       source_openrouter: 'OpenRouter limits',
       modelOrigin: 'Example models from Mozhenzhen. Check availability with the provider.', cfReset: 'Resets at', cfClock: 'UTC',
@@ -594,6 +598,7 @@ window.__ModuleLoader__.load({
 
     function Guide({ state, t, locale, run, busy, selected, select, viewRecords }) {
       const [mode, setMode] = useState('auto');
+      const [wizard, setWizard] = useState(false);
       const [switching, setSwitching] = useState(false);
       const [alias, setAlias] = useState(t('aliasDefault'));
       const [localError, setLocalError] = useState('');
@@ -621,9 +626,27 @@ window.__ModuleLoader__.load({
           await run('check_resource', { recordId: target.id, providerId: target.providerId ?? 'siliconflow' });
         }
       }
-      const illustrated = !step && !switching && !revoked;
-      return h('section', { className: `cm-ticket${illustrated ? ' cm-hero-illustrated' : ''}`, 'aria-label': t('offerName') },
-        illustrated && h(Woolly),
+      const items = scan?.opportunities ?? [];
+      const claimableCount = items.filter(item => claimOf(item)).length;
+      const verifiedCount = items.filter(item => item.verificationStatus === 'verified').length;
+      if (!wizard) {
+        return h('section', { className: 'cm-ticket cm-hero-illustrated', 'aria-label': t('title') },
+          h(Woolly),
+          h('div', { className: 'cm-stub' },
+            h('strong', null, String(items.length || 0)),
+            h('span', { className: 'cm-muted' }, t('channels'))),
+          h('div', { className: 'cm-detail' },
+            h('h2', null, t('heroTitle')),
+            h('p', { className: 'cm-muted' },
+              `${items.length} ${t('channels')} · ${verifiedCount} ${t('statsVerified')} · ${claimableCount} ${t('statsClaimable')}`),
+            h('p', { className: 'cm-small cm-muted' }, t('heroHint')),
+            h('div', { className: 'cm-line' },
+              button(t(scan ? 'rescan' : 'scan'), { className: 'cm-primary', disabled: busy, onClick: () => void run('scan') }),
+              button(t('voucherCheck'), { disabled: busy, onClick: () => setWizard(true) }))));
+      }
+      const illustrated = false;
+      return h('section', { className: 'cm-ticket', 'aria-label': t('offerName') },
+        h('div', { className: 'cm-line' }, button(t('backToRadar'), { className: 'cm-plain cm-small', onClick: () => setWizard(false) })),
         h('div', { className: 'cm-stub' },
           step || verified ? h('strong', null, h('small', null, '¥'), '16') : h(Icon, { size: 36 }),
           h('span', { className: 'cm-muted' }, step || verified ? t('voucher') : t('radar')),

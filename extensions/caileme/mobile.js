@@ -1,9 +1,7 @@
 'use strict';
 const el = id => document.getElementById(id);
 const cycles = { all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', other: '其他' };
-const silicon = 'siliconflow-cn-verified';
 const cloudflare = 'cloudflare-workers-ai';
-const rules = 'https://www.siliconflow.cn/developer-talk/od7wj9rr23p95uhihmhrombp';
 const pricing = 'https://developers.cloudflare.com/workers-ai/platform/pricing/';
 const market = 'https://mozhenzhen.com/wool';
 const date = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
@@ -34,23 +32,17 @@ function line(...children) {
   row.append(...children);
   return row;
 }
-function renderVoucher(offer) {
+function renderHero(scan) {
   const section = el('voucher');
-  section.replaceChildren();
-  section.hidden = !offer;
-  if (!offer) return;
-  const ok = offer.verificationStatus === 'verified' && offer.offer?.amountMinor === 1600 &&
-    offer.offer.currency === 'CNY' && date() < offer.offer.publishedEndDate;
-  const heading = node('h2', '硅基流动 · 认证奖励券');
-  const actions = line(external('核对公告', rules));
-  if (ok) {
-    heading.prepend(node('strong', '¥16'));
-    const claim = external('去官网领取', 'https://cloud.siliconflow.cn/me/campaigns/real-name');
-    claim.className = 'primary';
-    actions.prepend(claim, external('已领查券', 'https://cloud.siliconflow.cn/me/expensebill'));
-  }
-  section.append(heading, node('p', ok ? `国内站实名认证后限领一张，${offer.offer.validForDays} 天有效。资格以官网为准。` : '当前规则未能确认，请先核对官网公告。'),
-    node('small', ok ? `活动截至 ${offer.offer.publishedEndDate} · 已领或结果不明时请先查券。` : '请勿重复领取。'), actions);
+  section.hidden = false;
+  const items = scan.opportunities || [];
+  const verified = items.filter(item => item.verificationStatus === 'verified').length;
+  const claimable = items.filter(item => item.claimUrl || item.catalog?.claimUrl).length;
+  section.replaceChildren(
+    node('h2', '今天的羊毛都在这了'),
+    node('p', `${items.length} 个渠道 · ${verified} 官方已核对 · ${claimable} 可领取`),
+    node('small', '聚合 11 个公开来源，英文原文自动译成中文。'),
+  );
 }
 function cycle(item) {
   const value = item.allocation?.period ?? item.catalog?.cycle;
@@ -114,8 +106,8 @@ function updateList() {
   el('offers').replaceChildren(...(shown.length ? shown.map(card) : [node('p', '没有符合条件的渠道，换个关键词试试。')]));
 }
 function render(scan) {
-  renderVoucher(scan.opportunities.find(item => item.id === silicon));
-  items = scan.opportunities.filter(item => /^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id) && item.id !== silicon);
+  renderHero(scan);
+  items = scan.opportunities.filter(item => /^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id));
   const keys = Object.keys(cycles).filter(key => key === 'all' || items.some(item => cycle(item) === key));
   if (!keys.includes(selected)) selected = 'all';
   el('claimable').hidden = !items.some(claimOf);
