@@ -80,6 +80,21 @@ function entryForHttps(item, href, source, { requireClaim = true } = {}) {
   };
 }
 
+function easeFromHub(provider) {
+  if (provider.card_required === true) return 'card';
+  if (provider.phone_required === true) return 'phone';
+  if (provider.card_required === false) return 'email';
+  return undefined;
+}
+
+function easeFromSignup(text) {
+  if (/no account/i.test(text)) return 'easy';
+  if (/phone/i.test(text)) return 'phone';
+  if (/card/i.test(text)) return 'card';
+  if (/email/i.test(text)) return 'email';
+  return undefined;
+}
+
 function parseProviders(data, source) {
   const providers = Array.isArray(data?.providers) ? data.providers : [];
   const entries = [];
@@ -111,7 +126,7 @@ function parseProviders(data, source) {
     if (!entry) continue;
     const item = {
       id: `hub-${slug}`,
-      catalog: entry,
+      catalog: { ...entry, ...(easeFromHub(provider) ? { ease: easeFromHub(provider) } : {}) },
       claimUrl: claim === docsUrl ? undefined : claim,
       evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
       docsUrl: typeof docsUrl === 'string' && docsUrl.startsWith('https://') ? docsUrl : undefined,
@@ -234,6 +249,7 @@ function parseProviderTable(markdown, source) {
     if (!name || /^provider$/i.test(name)) continue;
     const whatFree = toPlainLine(stripLinks(cells[2] ?? ''));
     const limits = toPlainLine(stripLinks(cells[3] ?? ''));
+    const ease = easeFromSignup(cells[4] ?? '');
     const lastCell = cells[cells.length - 1] ?? '';
     const claim = claimUrl(linkTarget(lastCell) ?? linkTarget(cells[4] ?? '') ?? linkTarget(cells[0]) ?? '') ?? undefined;
     const description = [whatFree, limits].filter(Boolean).join(' · ').slice(0, 240);
@@ -245,7 +261,7 @@ function parseProviderTable(markdown, source) {
     if (!entry) continue;
     entries.push({
       id: `rit-${entries.length}`,
-      catalog: entry,
+      catalog: ease ? { ...entry, ease } : entry,
       ...(claim && { claimUrl: claim }),
       evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
       observedAt: null,

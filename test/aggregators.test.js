@@ -152,3 +152,24 @@ test('raw and page links are fixed to the curated repositories', () => {
   assert.equal(claimUrl('https://example.com/keys'), 'https://example.com/keys');
   assert.equal(claimUrl('https://example.com:8443/keys'), null);
 });
+test('signup effort tiers are read from dataset fields to rank value for effort', () => {
+  const hubData = { providers: [
+    { slug: 'a', name: 'A', keys_url: 'https://a.example.dev/keys', card_required: true },
+    { slug: 'b', name: 'B', keys_url: 'https://b.example.dev/keys', card_required: false, phone_required: true },
+    { slug: 'c', name: 'C', keys_url: 'https://c.example.dev/keys', card_required: false },
+    { slug: 'd', name: 'D', keys_url: 'https://d.example.dev/keys' },
+  ] };
+  const hubEntries = parseAggregator({ kind: 'providers', repo: 'o/r', file: 'data/providers.json' }, hubData);
+  assert.deepEqual(hubEntries.map(e => e.catalog.ease), ['card', 'phone', 'email', undefined]);
+
+  const md = [
+    '| Provider | Type | What\'s free | Limits | Sign-up |',
+    '|---|---|---|---|---|',
+    '| [One](../providers/one.md) | Free | x | y | 🔓 No account |',
+    '| [Two](../providers/two.md) | Free | x | y | 📱 Phone |',
+    '| [Three](../providers/three.md) | Free | x | y | 💳 Card |',
+    '| [Four](../providers/four.md) | Free | x | y | ✉️ Email |',
+  ].join('\n');
+  const rit = parseAggregator({ kind: 'rit-table', repo: 'r/a', file: 'providers/README.md' }, md);
+  assert.deepEqual(rit.map(e => e.catalog.ease), ['easy', 'phone', 'card', 'email']);
+});

@@ -114,6 +114,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
+      worth: '按性价比', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -167,6 +168,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
+      worth: 'Best value', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -319,6 +321,7 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-offerfoot .cm-claim:hover {background:color-mix(in srgb,var(--tone) 18%,var(--cm-paper));}
       .caileme-panel .cm-value {font-size:12px;font-weight:650;color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
       .caileme-panel .cm-detail-link {font-size:12px;color:var(--dsw-alias-label-secondary);}
+      .caileme-panel .cm-ease {font-size:12px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:0 6px;border-radius:6px;}
       .caileme-panel .cm-stale {font-size:12px;font-weight:600;color:#a33b12;background:color-mix(in srgb,#a33b12 10%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
       body[data-ds-dark-theme] .caileme-panel .cm-stale {color:#ffb38f;background:color-mix(in srgb,#ffb38f 14%,var(--cm-paper));}
       .caileme-panel .cm-stale.cm-aging {color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));}
@@ -729,6 +732,9 @@ window.__ModuleLoader__.load({
     }
     const cycleOf = item => item.allocation?.period ?? item.catalog?.cycle ?? 'other';
     const claimCycleRank = { day: 0, limited: 1, month: 2, new: 3, other: 4 };
+    const EASE_WEIGHT = { easy: 1, email: 1.15, phone: 1.4, card: 2 };
+    const EASE_LABEL = { easy: 'easeEasy', email: 'easeEmail', phone: 'easePhone', card: 'easeCard' };
+    const worthOf = item => (item.catalog?.valueYuan ?? 0) / (EASE_WEIGHT[item.catalog?.ease] ?? 1.15);
     function claimedInPeriod(claim, cycle, day) {
       if (!claim) return false;
       if (cycle === 'day') return claim.date === day;
@@ -787,6 +793,7 @@ window.__ModuleLoader__.load({
             'aria-label': `${name} · ${more ? t('less') : t('models')}`, onClick: () => setMore(!more) })),
         h('div', { className: 'cm-offerfoot' },
           catalog?.valueYuan && h('span', { className: 'cm-value' }, `${t('value')}${catalog.valueYuan}`),
+          catalog?.ease && h('span', { className: 'cm-ease' }, t(EASE_LABEL[catalog.ease])),
           catalog?.stale && h('span', { className: 'cm-stale' }, t('stale')),
           !catalog?.stale && catalog?.freshness === 'aging' && h('span', { className: 'cm-stale cm-aging' }, t('aging')),
           catalog?.verifiedAt && h('span', { className: 'cm-hint' }, `${t('verifiedOn')} ${catalog.verifiedAt.slice(5)}`),
@@ -802,6 +809,7 @@ window.__ModuleLoader__.load({
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(false);
+      const [sortBy, setSortBy] = useState('smart');
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
       const items = scan.opportunities.filter(item => item.id !== offerId);
@@ -828,10 +836,15 @@ window.__ModuleLoader__.load({
             button([t(key === 'other' ? 'otherCycle' : key), h('span', { key: 'count' }, group.length)], {
               key, 'aria-pressed': active?.key === key, onClick: () => setFilter(key),
             }))),
-          claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
-            className: 'cm-plain cm-small', 'aria-pressed': claimableOnly, disabled: busy, onClick: () => setClaimableOnly(!claimableOnly) })),
+          h('div', { className: 'cm-line' },
+            button(t('worth'), { className: 'cm-plain cm-small', 'aria-pressed': sortBy === 'worth', title: t('worthHint'),
+              onClick: () => setSortBy(sortBy === 'worth' ? 'smart' : 'worth') }),
+            claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
+              className: 'cm-plain cm-small', 'aria-pressed': claimableOnly, disabled: busy, onClick: () => setClaimableOnly(!claimableOnly) }))),
         h('div', { className: 'cm-shelf' },
-          ...(active?.items ?? []).slice().sort(orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals })),
+          ...(active?.items ?? []).slice().sort(sortBy === 'worth'
+            ? (a, b) => (Number(Boolean(a.catalog?.stale)) - Number(Boolean(b.catalog?.stale))) || worthOf(b) - worthOf(a) || orderOffers(a, b)
+            : orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals })),
           !active?.items.length && h('p', { className: 'cm-muted' }, t('noMatch'))),
         h('div', { className: 'cm-fine cm-hint' }, t('modelOrigin'), link('https://mozhenzhen.com/wool', t('catalog'))),
         monitorError && h('p', { role: 'alert' }, message(t, monitorError)),
@@ -942,7 +955,7 @@ window.__ModuleLoader__.load({
       const done = item => claimedInPeriod(claimFor(item.id), cycleOf(item), day);
       const pending = items.filter(item => !done(item))
         .slice().sort((a, b) => (claimCycleRank[cycleOf(a)] ?? 4) - (claimCycleRank[cycleOf(b)] ?? 4)
-          || (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0));
+          || worthOf(b) - worthOf(a));
       const refOf = id => (referrals ?? []).find(r => r.id === id);
       const hrefOf = item => { const c = claimOf(item); const r = refOf(item.id); return r ? (refUrl(c, r) || c) : c; };
       const labelOf = item => refOf(item.id) ? `${t('claim')}（${t('refDisclosure')}）` : t('claim');
