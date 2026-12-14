@@ -22,7 +22,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   } });
 
   const [scan, verify] = await Promise.all([radar.scan(), radar.verify(), radar.scan()]);
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 11);
   assert.equal(scan.opportunities.length, 3);
   const [known, free, candidate] = scan.opportunities;
   assert.equal(known.verificationStatus, 'verified');
@@ -35,7 +35,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   assert.doesNotMatch(JSON.stringify(scan), /UNTRUSTED|other\.invalid/);
   now += 15 * 60_000;
   await radar.scan();
-  assert.equal(calls.length, 20);
+  assert.equal(calls.length, 22);
 });
 
 test('shows real, bounded offer details in the panel without treating catalog copy as facts or tools', async () => {
@@ -69,7 +69,7 @@ test('shows real, bounded offer details in the panel without treating catalog co
   assert.deepEqual(free.catalog?.models, [], 'catalog copy may describe the card but never the verified numbers');
   assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other', claimUrl: 'https://claims2.example.dev/other' });
   assert.equal(byId('risky'), undefined, 'entries without any safe destination are dropped');
-  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok,ok,ok,rules_changed,rules_changed,rules_changed');
+  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok,ok,ok,ok,rules_changed,rules_changed,rules_changed');
   assert.equal(known.allocation.amount, 10000);
   assert.deepEqual(known.catalog.models, ['Model A']);
   assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>|localhost|:8443|no-dot/);
@@ -98,7 +98,7 @@ test('source outages and rule changes cannot generate a verified allocation', as
   const radar = createRadar({ fetch: async url => url.includes('cloudflare.com')
     ? new Response('The pricing format has changed') : new Response('', { status: 503 }) });
   const scan = await radar.scan();
-  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
   assert.ok(scan.opportunities.slice(0, 2).every(item => item.verificationStatus === 'unverified'));
   assert.ok(scan.opportunities.slice(0, 2).every(item => item.allocation === undefined));
 });

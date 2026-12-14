@@ -37,6 +37,13 @@ export const aggregators = [
     maxBytes: 400 * 1024,
     kind: 'rit-table',
   },
+  {
+    id: 'free-newapi',
+    repo: 'kirito8/free-newapi',
+    file: 'README.md',
+    maxBytes: 64 * 1024,
+    kind: 'newapi',
+  },
 ];
 
 const perSourceLimit = 120;
@@ -273,8 +280,61 @@ function parseProviderTable(markdown, source) {
   return entries;
 }
 
+function decodeEntities(text) {
+  return text.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8203;/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (m, d) => String.fromCharCode(Number(d)));
+}
+
+function stripTags(html) {
+  return decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+// 国内「公益中转站」清单（MIT）里的 HTML 表格。链接去掉作者 aff 参数，改用中性注册入口。
+function parseNewApi(markdown, source) {
+  const text = String(markdown);
+  const at = text.indexOf('公益中转站');
+  let body = at >= 0 ? text.slice(at) : text;
+  const stop = body.indexOf('## 二、');
+  if (stop >= 0) body = body.slice(0, stop);
+  const entries = [];
+  for (const row of body.match(/<tr[\s\S]*?<\/tr>/g) ?? []) {
+    if (entries.length >= perSourceLimit) break;
+    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1]);
+    if (cells.length < 5) continue;
+    const name = plainLabel(stripTags(cells[0]), 48);
+    const href = /href="([^"]+)"/.exec(cells[1])?.[1] ?? '';
+    let claim;
+    try {
+      const url = new URL(href);
+      for (const key of ['aff', 'aff_code', 'utm_source']) url.searchParams.delete(key);
+      claim = claimUrl(url.href) ?? undefined;
+    } catch { claim = undefined; }
+    if (!name || !claim) continue;
+    const quota = stripTags(cells[2]);
+    const models = stripTags(cells[3]);
+    const note = stripTags(cells[4]);
+    const description = plainLabel([quota, note].filter(Boolean).join(' · '), 240);
+    entries.push({
+      id: `newapi-${entries.length}`,
+      catalog: {
+        vendor: name, description, models: [], cycle: /每日签到|每天/.test(quota) ? 'day' : 'other',
+        ...(/每日签到|每天|每日/.test(quota + note) ? {} : {}),
+      },
+      claimUrl: claim,
+      evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+      observedAt: null,
+      verificationStatus: 'unverified',
+      eligibilityStatus: 'unknown',
+      automationAllowed: 'unknown',
+      ...(models ? { communityModels: models } : {}),
+    });
+  }
+  return entries;
+}
+
 export function parseAggregator(source, data) {
   switch (source.kind) {
+    case 'newapi': return parseNewApi(data, source);
     case 'providers': return parseProviders(data, source);
     case 'providers-list': return parseProvidersList(data, source);
     case 'mnfst': return parseMarkdownSections(data, source);
@@ -308,7 +368,7 @@ function nameKey(item) {
 
 // 去重次序：提供方名称 → 目标域名。官方已核对页先落位，目录候选与聚合数据后到，
 // 因此同域名的未核对条目不会挤掉官方核验结果。
-export function mergeAggregatorEntries(opportunities, results, { limit = 160 } = {}) {
+export function mergeAggregatorEntries(opportunities, results, { limit = 240 } = {}) {
   const seenHosts = new Set(opportunities.map(item => hostOf(item.claimUrl ?? item.officialUrl ?? item.catalog?.claimUrl)).filter(Boolean));
   const seenNames = new Set(opportunities.map(nameKey).filter(Boolean));
   const merged = [...opportunities];

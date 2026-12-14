@@ -77,7 +77,7 @@ test('one broken source stays unavailable and never blocks or verifies others', 
     fetch: async url => url.includes('pacocartones') ? Response.json(hub) : new Response('', { status: 503 }),
     now: () => Date.parse('2026-12-14T00:00:00Z'),
   });
-  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
   assert.equal(results[0].entries.length, 2);
   assert.deepEqual(results[1].entries, []);
   assert.equal(results[1].observedAt, '2026-12-14T00:00:00.000Z');
@@ -172,4 +172,26 @@ test('signup effort tiers are read from dataset fields to rank value for effort'
   ].join('\n');
   const rit = parseAggregator({ kind: 'rit-table', repo: 'r/a', file: 'providers/README.md' }, md);
   assert.deepEqual(rit.map(e => e.catalog.ease), ['easy', 'phone', 'card', 'email']);
+});
+
+test('domestic relay directory parses HTML table rows and strips affiliate parameters', () => {
+  const md = [
+    '## 一、公益中转站',
+    '<table><tbody>',
+    '<tr><td>COCO API</td><td><a href="https://api.cocoapi.top/sign-up?aff=6Th2">注册链接</a></td><td>注册送 ¥0.5，每日签到获取免费额度</td><td>337 个模型</td><td>注册无限制</td></tr>',
+    '<tr><td>Any Router</td><td><a href="https://anyrouter.top/register?aff=pG9m">注册链接</a></td><td>完全免费，新用户注册赠 $100</td><td>18个模型</td><td>Linux Do信任等级需≥<strong>2</strong>方可注册</td></tr>',
+    '<tr><td>无链接站</td><td>—</td><td>x</td><td>y</td><td>z</td></tr>',
+    '</tbody></table>',
+    '## 二、官方免费额度平台',
+    '<tr><td>不应解析</td><td><a href="https://not.example.dev/">x</a></td><td>a</td><td>b</td><td>c</td></tr>',
+  ].join('\n');
+  const entries = parseAggregator({ kind: 'newapi', repo: 'kirito8/free-newapi', file: 'README.md' }, md);
+  assert.equal(entries.length, 2, 'only the relay section with an https link survives');
+  assert.equal(entries[0].catalog.vendor, 'COCO API');
+  assert.equal(entries[0].claimUrl, 'https://api.cocoapi.top/sign-up', 'affiliate query is removed');
+  assert.equal(entries[0].catalog.cycle, 'day');
+  assert.match(entries[0].catalog.description, /注册送 ¥0.5/);
+  assert.equal(entries[1].claimUrl, 'https://anyrouter.top/register');
+  assert.match(entries[1].catalog.description, /信任等级/);
+  assert.doesNotMatch(JSON.stringify(entries), /aff=/);
 });
