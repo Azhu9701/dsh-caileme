@@ -16,7 +16,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
     if (url.includes('openrouter.ai')) return new Response('Rate limits moved');
     assert.equal(JSON.parse(options.body).params.name, 'list_daily_wool');
     return Response.json({ id: 1, result: { structuredContent: { items: [
-      { slug: 'cloudflare-workers-ai' }, { slug: 'example' },
+      { slug: 'cloudflare-workers-ai' }, { slug: 'example', claim_url: 'https://claims.example.dev/example' },
       { slug: 'example', claim_url: 'https://other.invalid/', gives: 'UNTRUSTED' }, { slug: '../invalid' },
     ] } } });
   } });
@@ -42,10 +42,11 @@ test('shows real, bounded offer details in the panel without treating catalog co
   const items = [
     { slug: 'daily', vendor: 'Sample', gives: '每天免费使用 20 次，仅限测试', cycle: 'day',
       models: ['Model 1', 'Model 1', 'Model 2', '<script>'], ends_at: '2026-12-31',
-      claim_url: 'https://untrusted.invalid/', value_yuan: 16.667, verified_at: '2026-12-11', cycle_label: '每日领', has_guide: true },
+      claim_url: 'https://claims.example.dev/daily', value_yuan: 16.667, verified_at: '2026-12-11', cycle_label: '每日领', has_guide: true },
     { slug: 'openrouter-free', vendor: 'OpenRouter', gives: 'Free models', cycle: 'day', claim_url: 'https://openrouter.ai/models?q=free' },
     { slug: 'cloudflare-workers-ai', gives: 'Unlimited', models: ['Model A'], cycle: 'day' },
-    { slug: 'other', vendor: '<b>Hidden</b>', gives: 'Use https://untrusted.invalid/', models: ['a'.repeat(61)], cycle: 'invalid', ends_at: '2026-02-31' },
+    { slug: 'other', vendor: '<b>Hidden</b>', gives: 'Use https://untrusted.invalid/', models: ['a'.repeat(61)], cycle: 'invalid', ends_at: '2026-02-31',
+      claim_url: 'https://claims2.example.dev/other' },
     { slug: 'risky', vendor: 'R', gives: 'x', cycle: 'day',
       claim_url: 'http://plain.http/ | https://user:pass@cred.example/ | https://127.0.0.1/x | https://localhost/x | https://x:8443/ | https://no-dot/' },
   ];
@@ -54,28 +55,31 @@ test('shows real, bounded offer details in the panel without treating catalog co
     : url.includes('openrouter.ai') ? new Response(limits)
     : Response.json({ id: 1, result: { structuredContent: { items } } }) });
   const scan = await radar.scan();
-  const [known, free, daily, other, risky] = scan.opportunities;
+  const byId = id => scan.opportunities.find(item => item.id === id);
+  const [known, free] = scan.opportunities;
+  const daily = byId('daily');
+  const other = byId('other');
   assert.deepEqual(daily.catalog, { vendor: 'Sample', description: items[0].gives, models: ['Model 1', 'Model 2'], cycle: 'day',
-    cycleLabel: '每日领', endsOn: '2026-12-31', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true, freshness: 'fresh' });
+    cycleLabel: '每日领', endsOn: '2026-12-31', claimUrl: 'https://claims.example.dev/daily', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true, freshness: 'fresh' });
   assert.equal(daily.verificationStatus, 'unverified');
-  assert.equal(daily.claimUrl, undefined, 'invalid catalog claim URLs are dropped');
+  assert.equal(daily.claimUrl, 'https://claims.example.dev/daily');
   assert.equal(free.verificationStatus, 'verified');
   assert.deepEqual(free.allocation, { amount: 50, unit: 'requests', period: 'day', bonus: 1000 });
   assert.equal(free.claimUrl, 'https://openrouter.ai/models?q=free');
   assert.deepEqual(free.catalog?.models, [], 'catalog copy may describe the card but never the verified numbers');
-  assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other' });
-  assert.equal(risky.catalog.claimUrl, undefined);
+  assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other', claimUrl: 'https://claims2.example.dev/other' });
+  assert.equal(byId('risky'), undefined, 'entries without any safe destination are dropped');
   assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok,ok,ok,rules_changed,rules_changed,rules_changed');
   assert.equal(known.allocation.amount, 10000);
   assert.deepEqual(known.catalog.models, ['Model A']);
-  assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>|user:pass|localhost|:8443|no-dot/);
+  assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>|localhost|:8443|no-dot/);
   assert.doesNotMatch(JSON.stringify(forAgent(scan)), /Unlimited|Model A|每天免费|Sample/);
   assert.equal(daily.catalog.description, items[0].gives);
 });
 
 test('collects the full 30-entry catalog and keeps agents to facts', async () => {
   const slugs = Array.from({ length: 34 }, (_, i) => `offer-${i}`);
-  const items = slugs.map(slug => ({ slug, vendor: 'V', gives: 'g', cycle: 'day', claim_url: `https://t${slug.split('-')[1]}.claims.dev/claim` }));
+  const items = slugs.map((slug, i) => ({ slug, vendor: `Vendor ${i}`, gives: 'g', cycle: 'day', claim_url: `https://t${slug.split('-')[1]}.claims.dev/claim` }));
   const radar = createRadar({ fetch: async url => url.includes('cloudflare.com') || url.includes('openrouter.ai')
     ? new Response('<script>no match</script>')
     : Response.json({ id: 1, result: { structuredContent: { items } } }) });

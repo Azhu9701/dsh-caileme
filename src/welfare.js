@@ -40,6 +40,7 @@ export function createWelfare({ ledger, radar, plan, checkResource, now = Date.n
       provider: 'SiliconFlow',
       kind: 'promotion',
       officialUrl: recipe.officialRuleUrl,
+      claimUrl: 'https://cloud.siliconflow.cn/me/campaigns/real-name',
       evidenceUrls: [recipe.officialRuleUrl],
       observedAt,
       verificationStatus: matched ? 'verified' : 'unverified',

@@ -260,9 +260,13 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
         known.evidenceUrls.push(`${catalogPage}/${cloudflareId}`);
         known.catalog = entries.get(cloudflareId);
       }
-      const officialOffers = [known, free, ...candidates];
+      // 官方已核对页优先于目录候选与聚合数据：先落官方页，再让其余来源去重。
       const pageResults = officials.filter(result => result.entries.length > 0);
-      const merged = mergeAggregatorEntries(officialOffers, [...pageResults, ...aggregated]);
+      const withOfficial = mergeAggregatorEntries([known, free], pageResults);
+      const merged = mergeAggregatorEntries(withOfficial, [
+        { entries: candidates.map(item => ({ ...item, observedAt: market.observedAt })) },
+        ...aggregated,
+      ]);
       const opportunities = applyFreshness(await translateDescriptions(merged, translate), now());
       return {
         scope: 'public_discovery_only',

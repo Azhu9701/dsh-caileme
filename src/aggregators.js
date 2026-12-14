@@ -285,16 +285,29 @@ export async function readAggregators({ fetch = globalThis.fetch, now = Date.now
 
 // Merge aggregator entries into the scan, skipping hosts that a fresher or
 // official source already covers (e.g. OpenRouter, Zhipu, Cloudflare).
-export function mergeAggregatorEntries(opportunities, results, { limit = 90 } = {}) {
+function nameKey(item) {
+  const raw = item.catalog?.vendor ?? item.provider ?? item.title ?? item.id ?? '';
+  return String(raw).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '');
+}
+
+// 去重次序：提供方名称 → 目标域名。官方已核对页先落位，目录候选与聚合数据后到，
+// 因此同域名的未核对条目不会挤掉官方核验结果。
+export function mergeAggregatorEntries(opportunities, results, { limit = 160 } = {}) {
   const seenHosts = new Set(opportunities.map(item => hostOf(item.claimUrl ?? item.officialUrl ?? item.catalog?.claimUrl)).filter(Boolean));
+  const seenNames = new Set(opportunities.map(nameKey).filter(Boolean));
   const merged = [...opportunities];
   for (const result of results) {
     for (const entry of result.entries) {
       if (merged.length >= limit) break;
-      const host = hostOf(entry.claimUrl);
-      if (!host || seenHosts.has(host)) continue;
-      seenHosts.add(host);
-      merged.push({ ...entry, observedAt: result.observedAt });
+      const host = hostOf(entry.claimUrl ?? entry.catalog?.claimUrl ?? entry.officialUrl);
+      // 没有任何跳转目标（领取页或官方页）的条目不可操作，不收进集市。
+      if (!host) continue;
+      const name = nameKey(entry);
+      if (name && seenNames.has(name)) continue;
+      if (host && seenHosts.has(host)) continue;
+      if (name) seenNames.add(name);
+      if (host) seenHosts.add(host);
+      merged.push({ ...entry, observedAt: entry.observedAt ?? result.observedAt });
     }
   }
   return merged;
