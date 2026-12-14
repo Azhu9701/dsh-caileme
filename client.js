@@ -114,7 +114,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
-      worth: '按性价比', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛',
+      worth: '按性价比', worthOn: '性价比 ✓', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -168,7 +168,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
-      worth: 'Best value', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort',
+      worth: 'Best value', worthOn: 'Best value ✓', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -809,7 +809,7 @@ window.__ModuleLoader__.load({
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(false);
-      const [sortBy, setSortBy] = useState('smart');
+      const [sortBy, setSortBy] = useState('worth');
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
       const items = scan.opportunities.filter(item => item.id !== offerId);
@@ -837,7 +837,7 @@ window.__ModuleLoader__.load({
               key, 'aria-pressed': active?.key === key, onClick: () => setFilter(key),
             }))),
           h('div', { className: 'cm-line' },
-            button(t('worth'), { className: 'cm-plain cm-small', 'aria-pressed': sortBy === 'worth', title: t('worthHint'),
+            button(t(sortBy === 'worth' ? 'worthOn' : 'worth'), { className: 'cm-plain cm-small', 'aria-pressed': sortBy === 'worth', title: t('worthHint'),
               onClick: () => setSortBy(sortBy === 'worth' ? 'smart' : 'worth') }),
             claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
               className: 'cm-plain cm-small', 'aria-pressed': claimableOnly, disabled: busy, onClick: () => setClaimableOnly(!claimableOnly) }))),
