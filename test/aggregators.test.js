@@ -77,7 +77,7 @@ test('one broken source stays unavailable and never blocks or verifies others', 
     fetch: async url => url.includes('pacocartones') ? Response.json(hub) : new Response('', { status: 503 }),
     now: () => Date.parse('2026-12-14T00:00:00Z'),
   });
-  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
   assert.equal(results[0].entries.length, 2);
   assert.deepEqual(results[1].entries, []);
   assert.equal(results[1].observedAt, '2026-12-14T00:00:00.000Z');
@@ -221,4 +221,19 @@ test('hugh section parser reads 网站 link and welfare line; lifejx reads conso
   assert.deepEqual(lj[0].catalog.models, ['m1', 'm2']);
   assert.equal(lj[1].catalog.cycle, 'new');
   assert.match(lj[1].catalog.description, /需实名/);
+});
+
+test('free-for-dev parser keeps only cloud sections and skips rows without a description', () => {
+  const md = [
+    '## Major Cloud Providers', '  * [Google Cloud](https://cloud.google.com)', '    * [Cloud Run](https://cloud.google.com/run) - 2 million requests',
+    '## PaaS', '  * [ampt.dev](https://getampt.com/) - Serverless AWS host, free preview tier with 500 invocations hourly.',
+    '  * [没有说明](https://nodesc.example.dev/)', '  * [无链接站点](—) - x',
+    '## Misc', '  * [Not cloud](https://misc.example.dev/) - should not be included in cloud feed.',
+  ].join('\n');
+  const entries = parseAggregator({ kind: 'ffd', repo: 'r/f', file: 'README.md' }, md);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].catalog.vendor, 'ampt.dev');
+  assert.equal(entries[0].claimUrl, 'https://getampt.com/');
+  assert.match(entries[0].catalog.description, /500 invocations/);
+  assert.ok(entries[0].evidenceUrls[1].includes('/main/README.md'));
 });

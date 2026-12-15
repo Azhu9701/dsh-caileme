@@ -58,12 +58,20 @@ export const aggregators = [
     maxBytes: 400 * 1024,
     kind: 'lifejx',
   },
+  {
+    id: 'free-for-dev',
+    repo: 'ripienaar/free-for-dev',
+    file: 'README.md',
+    branch: 'master',
+    maxBytes: 640 * 1024,
+    kind: 'ffd',
+  },
 ];
 
 const perSourceLimit = 120;
 
 export function rawUrlOf(source) {
-  return `https://raw.githubusercontent.com/${source.repo}/main/${source.file}`;
+  return `https://raw.githubusercontent.com/${source.repo}/${source.branch ?? 'main'}/${source.file}`;
 }
 
 export function pageUrlOf(source) {
@@ -424,11 +432,49 @@ function parseLifejx(data, source) {
   return entries;
 }
 
+const ffdSections = new Set([
+  'Cloud management solutions', 'CDN and Protection', 'PaaS', 'BaaS', 'Web Hosting',
+  'DNS', 'IaaS', 'Managed Data Services', 'Storage and Media Processing',
+]);
+
+// ripienaar/free-for-dev：按「云服务」类目取 `* [名字](链接) - 说明` 行，只留事实字段。
+function parseFfd(markdown, source) {
+  const text = String(markdown);
+  const parts = text.split(/^## (.+)$/m);
+  const entries = [];
+  for (let i = 1; i < parts.length - 1; i += 2) {
+    const section = parts[i].trim();
+    if (!ffdSections.has(section)) continue;
+    const body = parts[i + 1];
+    for (const line of body.split('\n')) {
+      if (entries.length >= perSourceLimit) break;
+      const m = /^\s{0,3}\*\s+\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)\s*[-–—]\s*(.+)$/.exec(line);
+      if (!m) continue;
+      const name = plainLabel(m[1].replace(/\*\*/g, ''), 48);
+      const claim = claimUrl(m[2]);
+      const description = plainLabel(m[3].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*/g, ''), 240);
+      if (!name || !claim || description.length < 4) continue;
+      entries.push({
+        id: `ffd-${entries.length}`,
+        catalog: { vendor: name, description, models: [], cycle: 'other' },
+        claimUrl: claim,
+        evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+        observedAt: null,
+        verificationStatus: 'unverified',
+        eligibilityStatus: 'unknown',
+        automationAllowed: 'unknown',
+      });
+    }
+  }
+  return entries;
+}
+
 export function parseAggregator(source, data) {
   switch (source.kind) {
     case 'newapi': return parseNewApi(data, source);
     case 'hugh': return parseHugh(data, source);
     case 'lifejx': return parseLifejx(data, source);
+    case 'ffd': return parseFfd(data, source);
     case 'providers': return parseProviders(data, source);
     case 'providers-list': return parseProvidersList(data, source);
     case 'mnfst': return parseMarkdownSections(data, source);
@@ -462,7 +508,7 @@ function nameKey(item) {
 
 // 去重次序：提供方名称 → 目标域名。官方已核对页先落位，目录候选与聚合数据后到，
 // 因此同域名的未核对条目不会挤掉官方核验结果。
-export function mergeAggregatorEntries(opportunities, results, { limit = 240 } = {}) {
+export function mergeAggregatorEntries(opportunities, results, { limit = 400 } = {}) {
   const seenHosts = new Set(opportunities.map(item => hostOf(item.claimUrl ?? item.officialUrl ?? item.catalog?.claimUrl)).filter(Boolean));
   const seenNames = new Set(opportunities.map(nameKey).filter(Boolean));
   const merged = [...opportunities];
