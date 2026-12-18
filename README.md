@@ -2,65 +2,88 @@
 
 [⭐ GitHub 仓库](https://github.com/Azhu9701/dsh-caileme) · [❤️ 求打赏](https://ifdian.net/a/Azhu97) · [提交反馈](https://github.com/Azhu9701/dsh-caileme/issues)
 
-采了么是 AIMAN 为 DeepSeek Harness 开发的 AI 福利插件，目标是让用户少花时间找额度，并能核对实际到账、使用和节省。
+采了么是 AIMAN 为 DeepSeek Harness 开发的 AI 福利插件：一个面板看遍 **289 个渠道**的免费 AI 额度和云服务羊毛，按性价比排好、一键过一遍领取，领完能记一笔。
 
-**[🎉 采了么中转站 · 欢乐 6 折](https://ai.caileme.top/pricing)**　自营付费服务，限「六折组」适用模型。点击查看分组、时段和实际价格。使用插件无需充值。
+> 自营付费服务：[🎉 采了么中转站 · 欢乐 6 折](https://ai.caileme.top/pricing)（限「六折组」适用模型）。使用插件无需充值。
 
-## 当前可用
+## 能做什么
 
-福利雷达调用模真真公开 MCP 的 `list_daily_wool`，并回读 Cloudflare 免费额度与硅基流动认证券的官方规则。模真真条目作为待核验候选，保留来源链接。官方规则已核对的条目，账户资格仍需去官方控制台确认。
+- **福利雷达**：扫 289 个渠道，直接写清送什么、多少量、多久重置、可用模型示例和截止日。搜索、按周期（每日 / 每月 / 新人 / 限时）筛选、只看可领取。
+- **性价比排序（默认）**：约估值 ÷ 门槛权重（免注册 1 → 邮箱 1.15 → 手机 1.4 → 绑卡 2）。卡片上带门槛标签。
+- **今日领取**：列出今天还能领的渠道，「一键过一遍」逐个走：去领取 → 已领，记一笔 → 自动下一个。每日的每天重置、每月按自然月、新人/限时只记一次。
+- **邀请码**：每个渠道可存自己的邀请码，之后「去领取」自动变成「带我码去领取」。也可填含 `{code}` 的链接模板。
+- **到账核对**：硅基流动认证奖励券的官方规则核对、券面确认、余额与应付记录、收益报告（新增到账与已有券分开，缺可比成本时净节省留空）。
+- **Magpie 接入**：检查本机 Magpie 模型目录；首次接入可一键打开预填的硅基流动预设，密钥只在 Magpie 里填。
+- **每日监测**：可选开启公开来源的每日扫描，随时暂停。
+- **桌面 + 手机**：同一安装包；手机从配对电脑只读查询公开福利，不带个人台账与密钥。
 
-### 安装到桌面和手机
+## 安装
 
-在 DeepSeek Harness 的 **插件 → 添加插件** 中输入 npm 包名 `dsh-caileme`，安装启用后从左侧打开 **采了么**。也可以选择克隆后的本地目录。桌面插件版本范围为 `0.2.3-alpha.4 || ^0.3.0-rc.1`，本次验收使用 `0.3.0-rc.1`。在对话里可以调用 `caileme_scan` 或 `caileme_verify_offer`。
+**桌面**：DeepSeek Harness → **插件 → 添加插件** → 输入 npm 包名 `dsh-caileme`（或选本地目录）→ 启用 → 左侧打开 **采了么**。支持 DSH `0.2.3-alpha.4 || ^0.3.0-rc.1`（在 `0.3.0-rc.1` 验收）。
 
-手机端使用 [DSH 移动端插件](https://github.com/WNLUO/dsh-mobile-plugin)。电脑启用移动端插件并与手机配对后，在手机 **设置 → 扩展** 选择这台电脑，刷新可安装列表，安装「采了么 CaiLeMe」。升级时重新安装扩展以获取新资源。手机无需单独配置模型。
+**手机**：装好 [DSH 移动端插件](https://github.com/WNLUO/dsh-mobile-plugin)，与电脑配对后，在手机 **设置 → 扩展** 选这台电脑 → 刷新 → 安装「采了么 CaiLeMe」。升级后要重新安装扩展。
 
-手机通过配对电脑只读查询公开活动，支持搜索与「只看可领取」，卡片带同样的官方领取入口。请在官网核对账号、手动领取，结果不明时先查券。手机扩展不会接收电脑的个人台账、密钥或模型配置。个人记录、收益、定期监测和 Magpie 设置留在桌面。
+会话里也能调用工具：`caileme_scan`、`caileme_verify_offer`、`caileme_plan`、`caileme_siliconflow_magpie`。
 
-首次打开「福利雷达」或升级旧版无摘要记录时，面板会在可见状态下查询一次公开福利。之后优先显示上次结果，点 **重新扫描** 可刷新。硅基流动认证券在首屏单列。下方「羊毛集市」列出 30 个公开渠道：赠送内容、限制、模型示例、估值和已知截止日。可以用搜索框按平台或关键词筛选，点 **只看可领取** 过滤出有官方领取入口的渠道，或按每日、每月、新人和限时分类查看。点模型数量可展开更多型号。
+## 面板有五个标签
 
-每张卡片带 **去领取 ↗** 按钮直达该平台的官方领取页，悬停可看目标域名。Cloudflare 每日额度与 OpenRouter 免费请求限额由官方页面自动核验；其余条目保留目录原始链接，标注待核对。模真真目录的「目录核实」日期仅供参考，不是官方核验。
+| 标签 | 用途 |
+|---|---|
+| 福利雷达 | 首屏汇总（渠道数 / 已核对 / 可领取）；羊毛集市：搜索、按性价比、只看可领取、周期筛选；每卡「去领取 ↗」 |
+| 今日领取 | 一键过一遍今天能领的；「已领，记一笔」；按周期判断今天是否已领 |
+| 我的记录 | 硅基流动券的人工核对台账（到账、用量、应付）、Magpie 目录检查 |
+| 邀请码 | 每个渠道存一条本地邀请码 / 链接模板 |
+| 收益报告 | 确认到账、确认使用、已记录实付、净节省（缺基准时留空） |
 
-三家官方活动页（Google AI Studio 定价、阿里云百炼新人免费额度、智谱模型总览）会直接抓取并按稳定文案核验；英文页面的规则句先交给 DSH 内置翻译服务（与技术罗盘、思考过程翻译同一服务）转成中文再展示，失败时保留原文并标注待核对，不会伪造译文。
+## 数据从哪来
 
-还接入了 [ripienaar/free-for-dev](https://github.com/ripienaar/free-for-dev) 的云服务类目（PaaS、IaaS、BaaS、托管数据库、CDN、对象存储等，约 116 条）。除模真真目录外，面板还会读取持续更新的 GitHub 资源整合仓库的数据集（含 [free-newapi](https://github.com/kirito8/free-newapi) 的国内公益中转站清单，链接里的 aff 参数已去掉）：[free-llm-api-hub](https://github.com/pacocartones/free-llm-api-hub)（95 家，含限速与最近核验日期）和 [Free-LLM-Collection](https://github.com/for-the-zero/Free-LLM-Collection)。只提取事实字段（名称、官方链接、免费额度、模型名），每张卡保留原始仓库与数据文件链接，标注待核对。与官方已核对渠道重叠的来源会自动去重，以官方为准。
+共 15 个来源，全部公开、只读：
 
-公开目录的活动摘要和模型示例只供面板展示。官方已核对的额度以官方规则为准，待核对的条目保留模真真原始链接。展开「来源与监测时间」查看读取时间。`unavailable` 表示该来源读取失败，`rules_changed` 表示官方页面结构或规则有变化，需人工重新核对。
+| 来源 | 内容 |
+|---|---|
+| 模真真公开 MCP `list_daily_wool` | 公共 AI 福利目录（含模型示例、估值、目录核实日期） |
+| Cloudflare 官方定价页、OpenRouter 官方限额页 | 自动核验每日额度与请求限额 |
+| Google AI Studio、阿里云百炼、智谱模型总览 | 官方活动页，按稳定文案核验；英文页面经 **DSH 内置翻译服务**转中文（结果按原文哈希缓存） |
+| [free-llm-api-hub](https://github.com/pacocartones/free-llm-api-hub)、[Free-LLM-Collection](https://github.com/for-the-zero/Free-LLM-Collection)、[awesome-free-llm-apis](https://github.com/mnfst/awesome-free-llm-apis)、[awesome-free-ai-apis](https://github.com/RitOnchain/awesome-free-ai-apis)、[free-newapi](https://github.com/kirito8/free-newapi)、[free-llm-api-cn](https://github.com/HughPython/free-llm-api-cn)、[free-llm-api-list](https://github.com/lifejx/free-llm-api-list)、[free-for-dev](https://github.com/ripienaar/free-for-dev) | GitHub 资源整合仓库：国内公益中转站、云服务类目（PaaS/IaaS/DBaaS/CDN/存储）等，只取事实字段 |
 
-公开雷达无需账号。可开启每日公开扫描，首次启用后在 DSH 运行时扫描，此后按上次扫描时间重新安排。关闭扫描或退出 DSH 会停下定时任务。面板保留最近一次结果和来源状态。
+- 官方页面核验过的标「官方已核对 / 额度已核对」；清单来源标「待核对」并保留原始链接。**账户资格永远以官方控制台为准。**
+- 与官方已核对渠道重叠的来源自动去重（提供方名称 + 目标域名），以官方为准。
+- 核验时间衰减：30 天内新鲜、30–90 天「待复核」、超过 90 天「核验已久」并排到末尾。
+- 聚合数据集的推广参数（`aff=`）已去掉，改中性注册链接。
+- 翻译走 DSH `ctx.translator` 同一条服务（技术罗盘 / 思考过程翻译同款），没有另写逻辑；模型名送翻前做占位保护。翻译不可用时保留原文，不伪造。
 
-### 从领券到 Magpie
+## 隐私与边界
 
-1. 首次领取点 **去官网领取**。采了么再次核对公告，保存本机进度，打开官方活动页。完成实名并手动领取后，回到采了么打开官方券列表。已有券直接选 **已领过，核对到账**。
-2. 确认券名、面值和起始日，核对自动算出的到期日。提交后自动检查本机 Magpie 的 `siliconflow` 来源。若发现模型，请确认来源属于领券账号。多个账号可用券面下方的本地别名切换。
-3. 未配置时点 **打开 Magpie 配置**。本机应用收到国内站预设和独立的来源 ID。密钥只在 Magpie 输入。返回后复查目录，已配置的来源也可直接检查。若系统无法打开预设，请在 Magpie 手动添加 SiliconFlow，然后通过「使用其他来源」检查实际 ID。
+- 本地数据都在当前 DSH profile：`caileme/state.json`（台账）、`claims.json`（今日打卡）、`referrals.json`（邀请码）、`translations.json`（翻译缓存）——均为本机文件（0600）。
+- 领取由本人在官网操作；插件不自动注册、不自动领券、不存账号密码或 API Key。结果不明先查券，不重复点击。
+- 手机扩展只读公开福利，不接收个人台账、密钥、Magpie 配置。
+- 社区清单类来源请自行判断：别绑主账号、别充值、别传敏感内容。
 
-集市点「按性价比」按 约估值 ÷ 门槛权重 排序（免注册 1 → 邮箱 1.15 → 手机 1.4 → 绑卡 2），卡片显示门槛标签（免注册/邮箱注册/需手机号/需绑卡）。门槛来自数据集的 card_required、phone_required 与注册方式列。
+## 从领券到 Magpie
 
-「今日领取」页列出今天还能领的渠道（每日的每天重置、每月按自然月、新人/限时只记一次），点「一键过一遍」逐个走：去领取 → 已领，记一笔 → 自动下一个。记录在 `profile/caileme/claims.json`（0600），只是本机打卡，不代表平台到账。
+1. 首页点 **券到账核对**（或「今日领取」里找硅基流动）→ 去官网领取 → 回来确认券名、面值、起始日（自动算到期日）。
+2. 提交后自动检查本机 Magpie 的 `siliconflow` 来源；多个账号可切换本地别名。
+3. 未配置时点 **打开 Magpie 配置** → 本机预填来源 ID → 在 Magpie 填密钥 → 返回复查目录。
 
-「邀请码」页可给任意渠道存自己的邀请码（仅本机 `profile/caileme/referrals.json`，0600 权限）。保存后该渠道的领取按钮变为「带我码去领取」，链接自动附带你的码（默认在领取链接上加 `?ref=`，平台有自己的格式时填含 `{code}` 的模板）。按钮悬停会显示「含我的邀请码」。
-
-「我的记录」可保存官方回读的余额与应付。「收益报告」将新增到账与已有券分开统计，缺少可比成本时净节省留空。官方账户和券面由用户核对，模型可见性来自本机网关。实测见[硅基流动 Recipe](docs/siliconflow.md)。
-
-本地数据位于当前 DSH profile 的 `caileme/state.json`。文件可备份或迁移到另一 profile。记录的撤销仅停用本地记录，密钥撤销在官方账号和 Magpie 中处理。
-
-## 支持采了么
-
-今天薅到羊毛了？欢迎给[采了么点个 Star](https://github.com/Azhu9701/dsh-caileme)，或者[请作者喝杯咖啡](https://ifdian.net/a/Azhu97)。你也可以在[作者的 GitHub 主页](https://github.com/Azhu9701)找到更多开源项目。
-
-打赏完全自愿，请在爱发电确认金额和周期。打赏不会增加模型额度，也不影响福利推荐和领取。
+实测记录见[硅基流动 Recipe](docs/siliconflow.md)。日常使用可开启每日监测；关闭或退出 DSH 会停下定时任务。
 
 ## 本地开发
-
-使用 Node.js 22+。项目无第三方 npm 依赖。
 
 ```sh
 npm run check
 npm test
 npm pack --dry-run
 ```
+
+Node.js 22+，无第三方 npm 依赖。`npm test` 覆盖雷达/聚合源解析/翻译/台账/界面合同/手机扩展 58 项。
+
+## 支持采了么
+
+今天薅到羊毛了？欢迎[给采了么点个 Star](https://github.com/Azhu9701/dsh-caileme)，或[请作者喝杯咖啡](https://ifdian.net/a/Azhu97)。也可以到[作者的 GitHub 主页](https://github.com/Azhu9701)看更多开源项目。
+
+打赏完全自愿，在爱发电确认金额和周期。打赏不会增加模型额度，也不影响福利推荐和领取。
+
+---
 
 公开来源：[模真真 AI 助手](https://mozhenzhen.com/ai-assistant) · [Cloudflare Workers AI 价格](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
