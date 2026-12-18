@@ -145,3 +145,12 @@ test('aggregator descriptions are translated through the shared translator, Chin
   const none = await translateDescriptions([{ id: 'e', catalog: { description: 'English only description here' } }], null);
   assert.equal(none[0].catalog.descriptionZh, undefined);
 });
+
+test('translation covers every English description, not just the first 80', async () => {
+  const { translateDescriptions } = await import('../src/radar.js');
+  const items = Array.from({ length: 200 }, (_, i) => ({ id: 'x' + i, catalog: { description: 'Free tier for provider number ' + i + ' with monthly credits.' } }));
+  let calls = 0;
+  await translateDescriptions(items, async text => { calls += 1; return '中文:' + text; });
+  assert.equal(calls, 200, 'all 200 English descriptions are translated in one pass');
+  assert.equal(items.filter(i => i.catalog.descriptionZh).length, 200);
+});

@@ -24,7 +24,7 @@ function unmaskTokens(text, saved) {
 
 // Aggregator copy is mostly English. Translate short factual descriptions through the
 // same DSH translator the panel already uses; cache lives in the profile directory.
-export async function translateDescriptions(items, translate, { limit = 80, concurrency = 6 } = {}) {
+export async function translateDescriptions(items, translate, { limit = 400, concurrency = 8 } = {}) {
   if (typeof translate !== 'function') return items;
   const targets = items
     .filter(item => typeof item.catalog?.description === 'string' && item.catalog.description.length >= 8 && !CJK.test(item.catalog.description))
