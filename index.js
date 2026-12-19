@@ -7,6 +7,8 @@ import { siliconFlowPlan } from './src/siliconflow.js';
 import { createTranslator } from './src/translate.js';
 import { createReferrals } from './src/referrals.js';
 import { createClaims } from './src/claims.js';
+import { createUpdateCheck } from './src/updates.js';
+import { createRequire } from 'node:module';
 import { createWelfare } from './src/welfare.js';
 
 export const name = 'dsh-caileme';
@@ -26,6 +28,7 @@ export function apply(ctx) {
     checkResource: checkSiliconFlowMagpie,
     referrals: createReferrals({ file: join(profileDir, 'caileme', 'referrals.json') }),
     claims: createClaims({ file: join(profileDir, 'caileme', 'claims.json') }),
+    updateCheck: createUpdateCheck({ current: createRequire(import.meta.url)('./package.json').version }),
   }) : undefined;
   if (welfare) ctx.effect(() => welfare.start());
   ctx.inject(['webServer'], webCtx => registerWelfareRoutes(webCtx, welfare));

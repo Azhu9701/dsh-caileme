@@ -11,7 +11,7 @@ function requireCreditedRecord(state, id) {
   if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
-export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, now = Date.now, clock = globalThis }) {
+export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, updateCheck, now = Date.now, clock = globalThis }) {
   let active = false;
   let generation = 0;
   let timer;
@@ -28,6 +28,7 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       ...(monitorError === undefined ? {} : { monitorError }),
       ...(referrals ? { referrals: await referrals.list() } : {}),
       ...(claims ? { claims: await claims.list() } : {}),
+      ...(updateCheck ? { update: await updateCheck() } : {}),
       report: summarizeLedger(state.records),
     };
   }

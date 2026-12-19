@@ -117,7 +117,7 @@ window.__ModuleLoader__.load({
       worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
-      heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
+      heroTitle: '今天的羊毛都在这了', outdated: '有新版本', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
       claimsTab: '今日领取', claimsTitle: '今日领取', claimsLeft: '个可领', claimsBtn: '一键过一遍',
       claimsMark: '已领，记一笔', claimsNext: '领到了，下一个', claimsSkip: '跳过', claimsExit: '退出',
       claimsDone: '今天的都过完了，明天再来。', claimsProgress: '第', claimsAllDone: '今天没有待领的了。',
@@ -171,7 +171,7 @@ window.__ModuleLoader__.load({
       worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
-      heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
+      heroTitle: 'Everything free today, in one place', outdated: 'New version', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
       claimsTab: 'Today', claimsTitle: "Today's claims", claimsLeft: 'claimable', claimsBtn: 'Walk through all',
       claimsMark: 'Claimed, log it', claimsNext: 'Claimed · next', claimsSkip: 'Skip', claimsExit: 'Exit',
       claimsDone: "That's all for today. See you tomorrow.", claimsProgress: 'Step', claimsAllDone: 'Nothing left to claim today.',
@@ -261,6 +261,9 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-support {display:flex;align-items:center;gap:6px;margin-inline-start:auto;}
       .caileme-panel .cm-support a {display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;min-height:30px;box-sizing:border-box;font-size:13px;font-weight:600;white-space:nowrap;color:var(--cm-ink);}
       .caileme-panel .cm-support a:hover {background:var(--dsw-alias-interactive-bg-hover);text-decoration:none;}
+      .caileme-panel .cm-update {display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 10px;border-radius:9px;font-size:13px;font-weight:600;color:#0d5c46;background:color-mix(in srgb,#0d5c46 10%,var(--cm-paper));}
+      body[data-ds-dark-theme] .caileme-panel .cm-update {color:#7fe3b8;background:color-mix(in srgb,#7fe3b8 14%,var(--cm-paper));}
+      .caileme-panel .cm-update:hover {text-decoration:none;background:color-mix(in srgb,#0d5c46 18%,var(--cm-paper));}
       .caileme-panel .cm-support .cm-tip {color:var(--cm-rose);background:color-mix(in srgb,var(--cm-rose) 9%,var(--cm-paper));}
       .caileme-panel .cm-support .cm-tip:hover {background:color-mix(in srgb,var(--cm-rose) 16%,var(--cm-paper));}
       .caileme-panel .cm-support + .cm-tools {margin-inline-start:0;}
@@ -1112,7 +1115,8 @@ window.__ModuleLoader__.load({
           if (!snapshot || document.visibilityState === 'hidden') return;
           const scan = snapshot.lastScan;
           const legacy = scan?.opportunities.some(item => !item.officialUrl && !item.catalog);
-          if (!scan || legacy) void run('scan');
+          const stale = scan && (Date.now() - Date.parse(scan.observedAt)) > 24 * 60 * 60_000;
+          if (!scan || legacy || stale) void run('scan');
         });
         return () => {
           const controller = pending.current;
