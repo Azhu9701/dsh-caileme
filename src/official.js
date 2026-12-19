@@ -79,6 +79,33 @@ export const officialSources = [
     description: 'Oracle Cloud Always Free：提供长期免费的云资源，具体规格与资格以页面为准。',
     cycle: 'other',
   },
+  {
+    id: 'google-cloud-free',
+    vendor: 'Google Cloud 新用户额度',
+    url: 'https://docs.cloud.google.com/free/docs/free-cloud-features',
+    claim: 'https://cloud.google.com/free',
+    pattern: /\$300/,
+    description: 'Google Cloud：新用户可领 $300 试用金，另有 Always Free 资源；资格与期限以页面为准。',
+    cycle: 'new',
+  },
+  {
+    id: 'azure-free',
+    vendor: 'Azure 免费服务',
+    url: 'https://azure.microsoft.com/en-us/pricing/free-services/',
+    claim: 'https://azure.microsoft.com/free/',
+    pattern: /free for 12 months to new/i,
+    description: 'Azure 免费账户：一批服务每月有免费额度，部分对新用户免费 12 个月；资格与规格以页面为准。',
+    cycle: 'new',
+  },
+  {
+    id: 'modal-free',
+    vendor: 'Modal',
+    url: 'https://modal.com/pricing',
+    claim: 'https://modal.com/',
+    pattern: /\$30\/month in free compute|\$30 of compute/i,
+    description: 'Modal：每月送 $30 免费算力（含 GPU/CPU/内存），超出后按量付费。',
+    cycle: 'month',
+  },
 ];
 
 const maxBytes = 512 * 1024;
@@ -114,11 +141,21 @@ function hasChinese(text) {
   return /[\u4e00-\u9fff]/.test(text);
 }
 
+// 官方页偶尔会瞬断（TLS/DNS 抖动），失败重试一次再判定 unavailable。
+async function readText(fetch, url) {
+  try {
+    return await readPublicText(fetch, url, { maxBytes });
+  } catch {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    return readPublicText(fetch, url, { maxBytes });
+  }
+}
+
 export async function readOfficial({ fetch = globalThis.fetch, now = Date.now, translate = null, sources = officialSources } = {}) {
   const observedAt = new Date(now()).toISOString();
   return Promise.all(sources.map(async source => {
     try {
-      const text = htmlToText(await readPublicText(fetch, source.url, { maxBytes }));
+      const text = htmlToText(await readText(fetch, source.url));
       const match = source.pattern.exec(text);
       if (!match) return { source, status: 'rules_changed', observedAt, entries: [] };
       let snippet = source.description ?? sentenceAround(text, match, source.snippetPattern);

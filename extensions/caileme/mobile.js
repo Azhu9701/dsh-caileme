@@ -10,6 +10,9 @@ let items = [];
 let selected = 'all';
 let query = '';
 let claimableOnly = false;
+let cat = 'all';
+const cats = { all: '全部类型', ai: '模型额度', cloud: '云服务', gpu: '算力', relay: '中转站' };
+const catOf = item => item.catalog?.category || 'ai';
 
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -99,6 +102,7 @@ function card(item) {
 function updateList() {
   const needle = query.trim().toLowerCase();
   const shown = items.filter(item => (selected === 'all' || cycle(item) === selected)
+    && (cat === 'all' || catOf(item) === cat)
     && (!claimableOnly || claimOf(item))
     && (!needle || [item.catalog?.vendor, item.id, item.catalog?.description, ...(item.catalog?.models ?? [])].join(' ').toLowerCase().includes(needle)));
   el('count').textContent = `${shown.length} / ${items.length} 项`;
@@ -111,6 +115,18 @@ function render(scan) {
   const keys = Object.keys(cycles).filter(key => key === 'all' || items.some(item => cycle(item) === key));
   if (!keys.includes(selected)) selected = 'all';
   el('claimable').hidden = !items.some(claimOf);
+  const catEl = document.getElementById('cats');
+  if (catEl) {
+    const catKeys = Object.keys(cats).filter(key => key === 'all' || items.some(item => catOf(item) === key));
+    if (!catKeys.includes(cat)) cat = 'all';
+    catEl.replaceChildren(...catKeys.map(key => {
+      const button = node('button', cats[key] + (key === 'all' ? ' ' + items.length : ''));
+      button.value = key;
+      button.setAttribute('aria-pressed', String(cat === key));
+      button.onclick = () => { cat = key; updateList(); };
+      return button;
+    }));
+  }
   el('filters').replaceChildren(...keys.map(key => {
     const button = node('button', cycles[key]);
     button.value = key;

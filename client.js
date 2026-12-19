@@ -114,7 +114,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
-      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛',
+      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -168,7 +168,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
-      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort',
+      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -812,6 +812,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(false);
       const [worthyOnly, setWorthyOnly] = useState(false);
+      const [cat, setCat] = useState('all');
       const [sortBy, setSortBy] = useState('worth');
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
@@ -822,10 +823,13 @@ window.__ModuleLoader__.load({
         const text = [item.catalog?.vendor, item.id, item.catalog?.description, item.catalog?.cycleLabel, ...(item.catalog?.models ?? [])].join(' ').toLowerCase();
         return text.includes(query.trim().toLowerCase());
       };
+      const catOf = item => item.catalog?.category ?? 'ai';
+      const catKeys = ['all', 'ai', 'cloud', 'gpu', 'relay'];
+      const catCounts = Object.fromEntries(catKeys.map(key => [key, items.filter(item => key === 'all' || catOf(item) === key).length]));
       const worthyCount = items.filter(item => worthOf(item) >= 20).length;
       const groups = ['all', 'day', 'month', 'new', 'limited', 'other'].map(key => ({ key,
         items: items.filter(item => (key === 'all' || cycleOf(item) === key) && matching(item) && (!claimableOnly || claimable(item))
-          && (!worthyOnly || worthOf(item) >= 20)),
+          && (!worthyOnly || worthOf(item) >= 20) && (cat === 'all' || catOf(item) === cat)),
       })).filter(group => group.key === 'all' || group.items.length);
       const active = groups.find(group => group.key === filter) ?? groups[0];
       const claimableCount = items.filter(claimable).length;
@@ -836,6 +840,12 @@ window.__ModuleLoader__.load({
             h('circle', { cx: 11, cy: 11, r: 7 }), h('path', { d: 'm20 20-4-4' })),
             h('input', { value: query, placeholder: t('searchOffers'), 'aria-label': t('searchOffers'), spellCheck: false,
               onChange: event => { setQuery(event.target.value); setFilter('all'); } }))),
+        h('div', { className: 'cm-picks', role: 'group', 'aria-label': t('catFilter') },
+          catKeys.filter(key => catCounts[key] > 0).map(key =>
+            button([t(key === 'all' ? 'catAll' : key === 'ai' ? 'catAi' : key === 'cloud' ? 'catCloud' : key === 'gpu' ? 'catGpu' : 'catRelay'),
+              h('span', { key: 'count' }, catCounts[key])], {
+              key, 'aria-pressed': cat === key, onClick: () => setCat(key),
+            }))),
         h('div', { className: 'cm-line cm-between' },
           h('div', { className: 'cm-picks', role: 'group', 'aria-label': t('filter') }, groups.map(({ key, items: group }) =>
             button([t(key === 'other' ? 'otherCycle' : key), h('span', { key: 'count' }, group.length)], {

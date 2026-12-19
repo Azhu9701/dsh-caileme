@@ -46,6 +46,20 @@ export async function translateDescriptions(items, translate, { limit = 400, con
   return items;
 }
 
+// 类型标签：模型额度 / 云服务 / 算力 / 中转站。按来源归类，不猜内容。
+const CLOUD_OFFICIAL = /^official-(aliyun-free-trial|tencent-cloud-free|huaweicloud-free|aws-free-tier|oracle-always-free|google-cloud-free|azure-free)$/;
+const GPU_OFFICIAL = /^official-modal-free$/;
+export function categoryOf(item) {
+  const id = String(item?.id ?? '');
+  if (id.startsWith('gpu-') || GPU_OFFICIAL.test(id)) return 'gpu';
+  if (id.startsWith('newapi-')) return 'relay';
+  if (id.startsWith('ffd-') || CLOUD_OFFICIAL.test(id)) return 'cloud';
+  return 'ai';
+}
+export function applyCategory(items) {
+  return items.map(item => ({ ...item, catalog: { ...(item.catalog ?? {}), category: categoryOf(item) } }));
+}
+
 // Verification ages: fresh for a month, aging to three, stale afterwards.
 export function applyFreshness(opportunities, nowMs) {
   return opportunities.map(item => {
@@ -267,7 +281,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
         { entries: candidates.map(item => ({ ...item, observedAt: market.observedAt })) },
         ...aggregated,
       ]);
-      const opportunities = applyFreshness(await translateDescriptions(merged, translate), now());
+      const opportunities = applyCategory(applyFreshness(await translateDescriptions(merged, translate), now()));
       return {
         scope: 'public_discovery_only',
         observedAt: new Date(now()).toISOString(),

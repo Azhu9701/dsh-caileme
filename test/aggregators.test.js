@@ -77,7 +77,7 @@ test('one broken source stays unavailable and never blocks or verifies others', 
     fetch: async url => url.includes('pacocartones') ? Response.json(hub) : new Response('', { status: 503 }),
     now: () => Date.parse('2026-12-14T00:00:00Z'),
   });
-  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(results.map(result => result.status), ['ok', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'ok', 'unavailable']);
   assert.equal(results[0].entries.length, 2);
   assert.deepEqual(results[1].entries, []);
   assert.equal(results[1].observedAt, '2026-12-14T00:00:00.000Z');
@@ -236,4 +236,19 @@ test('free-for-dev parser keeps only cloud sections and skips rows without a des
   assert.equal(entries[0].claimUrl, 'https://getampt.com/');
   assert.match(entries[0].catalog.description, /500 invocations/);
   assert.ok(entries[0].evidenceUrls[1].includes('/main/README.md'));
+});
+
+test('gpu-compute dataset keeps official-page quotes only and drops the rest', () => {
+  const data = { entries: [
+    { slug: 'colab', name: 'Google Colab', url: 'https://research.google.com/colaboratory/faq.html',
+      claims: { gpu_access: { state: 'stated', quotes: [{ text: 'Colab provides free of charge GPU access for notebooks.' }] } } },
+    { slug: 'no-quote', name: 'NoQuote', url: 'https://no.example.dev/', claims: { gpu_access: { state: 'not_stated', quotes: [] } } },
+    { slug: 'bad-url', name: 'Bad', url: 'http://insecure.example.dev/', claims: {} },
+  ] };
+  const entries = parseAggregator({ kind: 'gpu', repo: 'p/f', file: 'data/gpu-compute.json' }, data);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].id, 'gpu-colab');
+  assert.equal(entries[0].catalog.vendor, 'Google Colab');
+  assert.match(entries[0].catalog.description, /free of charge GPU access/);
+  assert.equal(entries[0].claimUrl, 'https://research.google.com/colaboratory/faq.html');
 });

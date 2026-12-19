@@ -14,7 +14,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
     assert.equal(options.redirect, 'error');
     if (url.includes('cloudflare.com')) return new Response(pricing);
     if (url.includes('openrouter.ai')) return new Response('Rate limits moved');
-    assert.equal(JSON.parse(options.body).params.name, 'list_daily_wool');
+    if (options?.body) assert.equal(JSON.parse(options.body).params.name, 'list_daily_wool');
     return Response.json({ id: 1, result: { structuredContent: { items: [
       { slug: 'cloudflare-workers-ai' }, { slug: 'example', claim_url: 'https://claims.example.dev/example' },
       { slug: 'example', claim_url: 'https://other.invalid/', gives: 'UNTRUSTED' }, { slug: '../invalid' },
@@ -22,7 +22,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   } });
 
   const [scan, verify] = await Promise.all([radar.scan(), radar.verify(), radar.scan()]);
-  assert.equal(calls.length, 19);
+  assert.equal(calls.length, 23);
   assert.equal(scan.opportunities.length, 3);
   const [known, free, candidate] = scan.opportunities;
   assert.equal(known.verificationStatus, 'verified');
@@ -35,7 +35,7 @@ test('merges parallel reads, deduplicates candidates, and leaves eligibility unk
   assert.doesNotMatch(JSON.stringify(scan), /UNTRUSTED|other\.invalid/);
   now += 15 * 60_000;
   await radar.scan();
-  assert.equal(calls.length, 38);
+  assert.equal(calls.length, 46);
 });
 
 test('shows real, bounded offer details in the panel without treating catalog copy as facts or tools', async () => {
@@ -60,16 +60,16 @@ test('shows real, bounded offer details in the panel without treating catalog co
   const daily = byId('daily');
   const other = byId('other');
   assert.deepEqual(daily.catalog, { vendor: 'Sample', description: items[0].gives, models: ['Model 1', 'Model 2'], cycle: 'day',
-    cycleLabel: '每日领', endsOn: '2026-12-31', claimUrl: 'https://claims.example.dev/daily', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true, freshness: 'fresh' });
+    cycleLabel: '每日领', endsOn: '2026-12-31', claimUrl: 'https://claims.example.dev/daily', valueYuan: 16.67, verifiedAt: '2026-12-11', hasGuide: true, freshness: 'fresh', category: 'ai' });
   assert.equal(daily.verificationStatus, 'unverified');
   assert.equal(daily.claimUrl, 'https://claims.example.dev/daily');
   assert.equal(free.verificationStatus, 'verified');
   assert.deepEqual(free.allocation, { amount: 50, unit: 'requests', period: 'day', bonus: 1000 });
   assert.equal(free.claimUrl, 'https://openrouter.ai/models?q=free');
   assert.deepEqual(free.catalog?.models, [], 'catalog copy may describe the card but never the verified numbers');
-  assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other', claimUrl: 'https://claims2.example.dev/other' });
+  assert.deepEqual(other.catalog, { vendor: '', description: '', models: [], cycle: 'other', claimUrl: 'https://claims2.example.dev/other', category: 'ai' });
   assert.equal(byId('risky'), undefined, 'entries without any safe destination are dropped');
-  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok,ok,ok,ok,ok,ok,ok,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed');
+  assert.equal(scan.sources.map(source => source.status).join(), 'ok,ok,ok,ok,ok,ok,ok,ok,ok,ok,ok,ok,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed,rules_changed');
   assert.equal(known.allocation.amount, 10000);
   assert.deepEqual(known.catalog.models, ['Model A']);
   assert.doesNotMatch(JSON.stringify(scan), /untrusted\.invalid|<script>|localhost|:8443|no-dot/);
@@ -98,7 +98,7 @@ test('source outages and rule changes cannot generate a verified allocation', as
   const radar = createRadar({ fetch: async url => url.includes('cloudflare.com')
     ? new Response('The pricing format has changed') : new Response('', { status: 503 }) });
   const scan = await radar.scan();
-  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
+  assert.deepEqual(scan.sources.map(source => source.status), ['unavailable', 'rules_changed', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable']);
   assert.ok(scan.opportunities.slice(0, 2).every(item => item.verificationStatus === 'unverified'));
   assert.ok(scan.opportunities.slice(0, 2).every(item => item.allocation === undefined));
 });
@@ -153,4 +153,13 @@ test('translation covers every English description, not just the first 80', asyn
   await translateDescriptions(items, async text => { calls += 1; return '中文:' + text; });
   assert.equal(calls, 200, 'all 200 English descriptions are translated in one pass');
   assert.equal(items.filter(i => i.catalog.descriptionZh).length, 200);
+});
+
+test('channels carry a welfare type tag derived from the source', async () => {
+  const { applyCategory } = await import('../src/radar.js');
+  const tagged = applyCategory([
+    { id: 'hub-groq' }, { id: 'ffd-ampt' }, { id: 'gpu-colab' }, { id: 'newapi-coco' },
+    { id: 'official-aliyun-free-trial' }, { id: 'official-bigmodel' },
+  ]);
+  assert.deepEqual(tagged.map(item => item.catalog.category), ['ai', 'cloud', 'gpu', 'relay', 'cloud', 'ai']);
 });

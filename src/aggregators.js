@@ -59,6 +59,13 @@ export const aggregators = [
     kind: 'lifejx',
   },
   {
+    id: 'free-gpu-compute',
+    repo: 'pacocartones/free-llm-api-hub',
+    file: 'data/gpu-compute.json',
+    maxBytes: 256 * 1024,
+    kind: 'gpu',
+  },
+  {
     id: 'free-for-dev',
     repo: 'ripienaar/free-for-dev',
     file: 'README.md',
@@ -438,6 +445,35 @@ const ffdSections = new Set([
 ]);
 
 // ripienaar/free-for-dev：按「云服务」类目取 `* [名字](链接) - 说明` 行，只留事实字段。
+// 免费算力（Colab / ZeroGPU / Kaggle 等）：只取官方页原句，不做推算。
+function parseGpuCompute(data, source) {
+  const entriesOut = [];
+  for (const entry of (Array.isArray(data?.entries) ? data.entries : [])) {
+    if (entriesOut.length >= perSourceLimit) break;
+    const name = plainLabel(entry?.name ?? '', 48);
+    const claim = claimUrl(entry?.url ?? '');
+    if (!name || !claim) continue;
+    const quote = (key) => {
+      const item = entry?.claims?.[key];
+      const text = Array.isArray(item?.quotes) ? item.quotes.find(q => typeof q?.text === 'string' && q.text.length > 20)?.text : '';
+      return typeof text === 'string' ? text : '';
+    };
+    const description = plainLabel(quote('gpu_access') || quote('quota'), 240);
+    if (description.length < 8) continue;
+    entriesOut.push({
+      id: `gpu-${plainLabel(entry.slug ?? '', 40) || entriesOut.length}`,
+      catalog: { vendor: name, description, models: [], cycle: 'other' },
+      claimUrl: claim,
+      evidenceUrls: [pageUrlOf(source), rawUrlOf(source)],
+      observedAt: null,
+      verificationStatus: 'unverified',
+      eligibilityStatus: 'unknown',
+      automationAllowed: 'unknown',
+    });
+  }
+  return entriesOut;
+}
+
 function parseFfd(markdown, source) {
   const text = String(markdown);
   const parts = text.split(/^## (.+)$/m);
@@ -475,6 +511,7 @@ export function parseAggregator(source, data) {
     case 'hugh': return parseHugh(data, source);
     case 'lifejx': return parseLifejx(data, source);
     case 'ffd': return parseFfd(data, source);
+    case 'gpu': return parseGpuCompute(data, source);
     case 'providers': return parseProviders(data, source);
     case 'providers-list': return parseProvidersList(data, source);
     case 'mnfst': return parseMarkdownSections(data, source);
