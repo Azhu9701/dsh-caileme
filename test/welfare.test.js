@@ -10,7 +10,7 @@ const handoff = { action: 'begin_handoff', accountAlias: 'first' };
 const existing = { action: 'import_existing', accountAlias: 'second', ...details };
 const catalog = { action: 'check_resource', providerId: 'siliconflow-2' };
 
-function fixture({ monitoring = false, readRadar, planStatus = 'matched', checkResource } = {}) {
+function fixture({ monitoring = false, readRadar, radarScans, planStatus = 'matched', checkResource } = {}) {
   let state = { monitoring, lastScan: null, records: [], resource: null };
   let activeTimer;
   let scans = 0;
@@ -26,9 +26,11 @@ function fixture({ monitoring = false, readRadar, planStatus = 'matched', checkR
     },
     radar: {
       async scan() {
-        scans++;
+        const index = scans++;
         await readRadar?.();
-        return { observedAt, sources: [{ status: 'ok' }], opportunities: [{ id: 'siliconflow-cn-verified' }] };
+        const opportunities = radarScans?.[Math.min(index, radarScans.length - 1)]
+          ?? [{ id: 'siliconflow-cn-verified' }];
+        return { observedAt, sources: [{ status: 'ok' }], opportunities };
       },
     },
     plan: async () => ({
@@ -159,4 +161,19 @@ test('catalog result cannot restore a revoked binding after an in-flight request
   resolve({ status: 'catalog_visible', modelIds: ['siliconflow-2/example'] });
   await assert.rejects(checking, { code: 'INVALID_TRANSITION' });
   assert.equal((await welfare.snapshot()).resource, null);
+});
+
+test('after the first scan, newly claimable channels are surfaced as a diff', async () => {
+  const offers = [
+    [{ id: 'a', claimUrl: 'https://a.example.dev/' }, { id: 'b', claimUrl: 'https://b.example.dev/' }],
+    [{ id: 'a', claimUrl: 'https://a.example.dev/' }, { id: 'b', claimUrl: 'https://b.example.dev/' }, { id: 'c', claimUrl: 'https://c.example.dev/' }],
+    [{ id: 'a', claimUrl: 'https://a.example.dev/' }],
+  ];
+  const { welfare } = fixture({ radarScans: offers });
+  const first = await welfare.action({ action: 'scan' });
+  assert.deepEqual(first.added, [], 'the first scan is not a new event');
+  const second = await welfare.action({ action: 'scan' });
+  assert.deepEqual(second.added, ['c']);
+  const third = await welfare.action({ action: 'scan' });
+  assert.deepEqual(third.added, [], 'a channel that disappeared is not new again');
 });

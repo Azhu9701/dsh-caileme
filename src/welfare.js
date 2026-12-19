@@ -29,6 +29,8 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       ...(referrals ? { referrals: await referrals.list() } : {}),
       ...(claims ? { claims: await claims.list() } : {}),
       ...(updateCheck ? { update: await updateCheck() } : {}),
+      added: Array.isArray(state.lastScanAdded) ? state.lastScanAdded : [],
+      ...(state.lastScanAddedAt ? { addedAt: state.lastScanAddedAt } : {}),
       report: summarizeLedger(state.records),
     };
   }
@@ -70,7 +72,13 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
     const result = await publicOffers();
     await ledger.update(state => {
       if (scheduledRun !== undefined && (!active || generation !== scheduledRun || !state.monitoring)) return state;
-      return { ...state, lastScan: result };
+      // 增量提醒：只比"可领取"的渠道，且首次扫描（没有上次结果）不算"新增"。
+      const claimableOf = item => Boolean(item.claimUrl || item.catalog?.claimUrl);
+      const previous = state.lastScan?.opportunities;
+      const added = Array.isArray(previous)
+        ? result.opportunities.filter(item => claimableOf(item) && !previous.some(old => old.id === item.id)).map(item => item.id).slice(0, 50)
+        : [];
+      return { ...state, lastScan: result, lastScanAdded: added, lastScanAddedAt: new Date(now()).toISOString() };
     });
     return result;
   }

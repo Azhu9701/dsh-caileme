@@ -117,7 +117,7 @@ window.__ModuleLoader__.load({
       worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
-      heroTitle: '今天的羊毛都在这了', outdated: '有新版本', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
+      heroTitle: '今天的羊毛都在这了', outdated: '有新版本', newChannels: '较上次新增', newChannelsSuffix: '个可领渠道', onlyNew: '只看新增', notThisTime: '本次不再提醒', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
       claimsTab: '今日领取', claimsTitle: '今日领取', claimsLeft: '个可领', claimsBtn: '一键过一遍',
       claimsMark: '已领，记一笔', claimsNext: '领到了，下一个', claimsSkip: '跳过', claimsExit: '退出',
       claimsDone: '今天的都过完了，明天再来。', claimsProgress: '第', claimsAllDone: '今天没有待领的了。',
@@ -171,7 +171,7 @@ window.__ModuleLoader__.load({
       worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
-      heroTitle: 'Everything free today, in one place', outdated: 'New version', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
+      heroTitle: 'Everything free today, in one place', outdated: 'New version', newChannels: 'Since last scan', newChannelsSuffix: 'new claimable channels', onlyNew: 'Show new only', notThisTime: 'Not this time', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
       claimsTab: 'Today', claimsTitle: "Today's claims", claimsLeft: 'claimable', claimsBtn: 'Walk through all',
       claimsMark: 'Claimed, log it', claimsNext: 'Claimed · next', claimsSkip: 'Skip', claimsExit: 'Exit',
       claimsDone: "That's all for today. See you tomorrow.", claimsProgress: 'Step', claimsAllDone: 'Nothing left to claim today.',
@@ -818,6 +818,8 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(false);
       const [worthyOnly, setWorthyOnly] = useState(false);
+      const [onlyNew, setOnlyNew] = useState(false);
+      const [seenAdded, setSeenAdded] = useState(() => { try { return localStorage.getItem('caileme.seenAdded') ?? ''; } catch { return ''; } });
       const [cat, setCat] = useState('all');
       const [sortBy, setSortBy] = useState('worth');
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
@@ -832,16 +834,27 @@ window.__ModuleLoader__.load({
       const catOf = item => item.catalog?.category ?? 'ai';
       const catKeys = ['all', 'ai', 'cloud', 'gpu', 'relay'];
       const catCounts = Object.fromEntries(catKeys.map(key => [key, items.filter(item => key === 'all' || catOf(item) === key).length]));
+      const added = Array.isArray(state.added) ? state.added : [];
+      const showAdded = added.length > 0 && Boolean(state.addedAt) && state.addedAt !== seenAdded;
+      function dismissAdded() {
+        try { localStorage.setItem('caileme.seenAdded', state.addedAt ?? ''); } catch { /* 存不了就只在本轮隐藏 */ }
+        setSeenAdded(state.addedAt ?? '');
+        setOnlyNew(false);
+      }
       const worthyCount = items.filter(item => worthOf(item) >= 20).length;
       const groups = ['all', 'day', 'month', 'new', 'limited', 'other'].map(key => ({ key,
         items: items.filter(item => (key === 'all' || cycleOf(item) === key) && matching(item) && (!claimableOnly || claimable(item))
-          && (!worthyOnly || worthOf(item) >= 20) && (cat === 'all' || catOf(item) === cat)),
+          && (!worthyOnly || worthOf(item) >= 20) && (!onlyNew || added.includes(item.id)) && (cat === 'all' || catOf(item) === cat)),
       })).filter(group => group.key === 'all' || group.items.length);
       const active = groups.find(group => group.key === filter) ?? groups[0];
       const claimableCount = items.filter(claimable).length;
       const down = Array.isArray(scan.sources) && scan.sources.length > 0 && scan.sources.every(src => src.status !== 'ok');
       const sourceNames = { 'mozhenzhen.com': 'source_mozhenzhen', 'developers.cloudflare.com': 'source_cloudflare', 'www.siliconflow.cn': 'source_siliconflow', 'openrouter.ai': 'source_openrouter' };
       return h('section', { className: 'cm-leads cm-stack' },
+        showAdded && h('div', { className: 'cm-alert cm-new', role: 'status' },
+          `🆕 ${t('newChannels')} ${added.length} ${t('newChannelsSuffix')}`,
+          button(t('onlyNew'), { className: 'cm-plain cm-small', 'aria-pressed': onlyNew, onClick: () => setOnlyNew(!onlyNew) }),
+          button(t('notThisTime'), { className: 'cm-plain cm-small', onClick: dismissAdded })),
         h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more'), h('span', { className: 'cm-hint' }, ` ${items.length} ${t('channels')}`)),
           h('div', { className: 'cm-searchbox' }, h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, 'aria-hidden': true },
             h('circle', { cx: 11, cy: 11, r: 7 }), h('path', { d: 'm20 20-4-4' })),
