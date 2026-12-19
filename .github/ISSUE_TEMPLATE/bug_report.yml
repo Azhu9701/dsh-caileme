@@ -1,0 +1,18 @@
+name: 反馈问题
+description: 描述你遇到的问题
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 建议附截图；手机端把提示里括号里的 code 一起贴上
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 采了么版本
+      placeholder: 面板标题旁的 v0.9.x
+    validations:
+      required: true

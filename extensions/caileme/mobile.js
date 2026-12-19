@@ -2,6 +2,8 @@
 const el = id => document.getElementById(id);
 const cycles = { all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', other: '其他' };
 const cloudflare = 'cloudflare-workers-ai';
+const siliconflowId = 'siliconflow-cn-verified';
+const rules = 'https://www.siliconflow.cn/developer-talk/od7wj9rr23p95uhihmhrombp';
 const pricing = 'https://developers.cloudflare.com/workers-ai/platform/pricing/';
 const market = 'https://mozhenzhen.com/wool';
 const date = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
@@ -111,7 +113,8 @@ function updateList() {
 }
 function render(scan) {
   renderHero(scan);
-  items = scan.opportunities.filter(item => /^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id));
+  // 硅基流动那张券在桌面单独登记，手机端不当作普通渠道展示。
+  items = scan.opportunities.filter(item => /^[a-z0-9][a-z0-9-]{0,79}$/.test(item.id) && item.id !== siliconflowId);
   const keys = Object.keys(cycles).filter(key => key === 'all' || items.some(item => cycle(item) === key));
   if (!keys.includes(selected)) selected = 'all';
   el('claimable').hidden = !items.some(claimOf);

@@ -60,3 +60,12 @@ test('mobile page surfaces the failure code and falls back to the explicit host 
   assert.match(src, /未能获取福利（' \+ reason/);
   assert.match(src, /body\.code \|\| body\.error/);
 });
+
+test('mobile page defines every source label it prints and skips the voucher pseudo-channel', async () => {
+  const src = await readFile(new URL('../extensions/caileme/mobile.js', import.meta.url), 'utf8');
+  assert.match(src, /const rules = 'https:\/\/www\.siliconflow\.cn\//, 'the 硅基流动 label must have its URL defined');
+  assert.match(src, /item\.id !== siliconflowId/, 'the voucher entry is not a normal channel on the phone');
+  const defined = new Set([...src.matchAll(/const (\w+) =/g)].map(m => m[1]));
+  const used = new Set([...src.matchAll(/\[(\w+), '/g)].map(m => m[1]).filter(name => !defined.has(name) && !/^(market|pricing)$/.test(name)));
+  assert.deepEqual([...used], [], 'labels must reference defined constants');
+});

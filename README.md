@@ -87,6 +87,10 @@ npm pack --dry-run
 
 Node.js 22+，无第三方 npm 依赖。`npm test` 覆盖雷达/聚合源解析/翻译/台账/界面合同/手机扩展 58 项。
 
+## 反馈
+
+遇到问题或想加新羊毛来源？欢迎[提 Issue](https://github.com/Azhu9701/dsh-caileme/issues)。手机端报错时，把提示括号里的 code 一起贴上，能少一轮排查。
+
 ## 支持采了么
 
 今天薅到羊毛了？欢迎[给采了么点个 Star](https://github.com/Azhu9701/dsh-caileme)，或[请作者喝杯咖啡](https://ifdian.net/a/Azhu97)。也可以到[作者的 GitHub 主页](https://github.com/Azhu9701)看更多开源项目。

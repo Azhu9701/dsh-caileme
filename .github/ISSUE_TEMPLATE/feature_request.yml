@@ -1,0 +1,11 @@
+name: 功能建议
+description: 你希望采了么还能做什么
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 想要什么
+      description: 越具体越好，比如「想把 XX 平台的羊毛加进来」
+    validations:
+      required: true
