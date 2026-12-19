@@ -126,16 +126,34 @@ function render(scan) {
   el('note').textContent = '模型示例来自模真真。账本和 Magpie 目录请在电脑上核对。';
   el('status').textContent = `${time(scan.observedAt)} · ${scan.sources.every(s => s.status === 'ok') ? '已扫描' : '部分来源需复核'}`;
 }
+async function readOffers(res) {
+  let body = null;
+  try { body = await res.json(); } catch { /* 不是 JSON：按失败处理 */ }
+  if (res.ok && body && Array.isArray(body.opportunities)) return body;
+  const code = (body && (body.code || body.error)) || ('HTTP ' + res.status);
+  throw new Error(String(code));
+}
+async function getOffers() {
+  try {
+    return await readOffers(await fetch('/api/caileme/mobile/offers'));
+  } catch (first) {
+    // 显式入口：App 没接管 fetch 时还能走那条通道再试一次。
+    if (typeof window.__dshHostFetch === 'function') {
+      try { return await readOffers(await window.__dshHostFetch('dsh-caileme', '/api/caileme/mobile/offers', { method: 'GET' })); }
+      catch (second) { throw new Error(first.message + ' / ' + second.message); }
+    }
+    throw first;
+  }
+}
 async function refresh() {
   if (el('refresh').disabled) return;
   el('refresh').disabled = true;
   el('status').textContent = '正在核对公开福利…';
   try {
-    const res = await fetch('/api/caileme/mobile/offers');
-    if (!res.ok) throw new Error('unavailable');
-    render(await res.json());
-  } catch {
-    el('status').textContent = '未能获取福利，请连接电脑后重试。';
+    render(await getOffers());
+  } catch (err) {
+    const reason = (err && err.message) ? err.message.slice(0, 120) : 'unknown';
+    el('status').textContent = '未能获取福利（' + reason + '），请连接电脑后重试。';
     el('voucher').hidden = true;
     el('note').textContent = items.length ? '当前显示上次扫描结果，使用前请核对来源。' : '请确认所选电脑已启用采了么和移动端插件。';
   } finally {

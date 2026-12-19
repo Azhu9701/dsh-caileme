@@ -53,3 +53,10 @@ test('phone reads public data without touching a profile ledger, monitoring or M
   assert.equal(json.opportunities[0].verificationStatus, 'unverified');
   assert.equal(json.opportunities[0].offer, undefined);
 });
+
+test('mobile page surfaces the failure code and falls back to the explicit host fetch', async () => {
+  const src = await readFile(new URL('../extensions/caileme/mobile.js', import.meta.url), 'utf8');
+  assert.match(src, /__dshHostFetch\('dsh-caileme', '\/api\/caileme\/mobile\/offers'/);
+  assert.match(src, /未能获取福利（' \+ reason/);
+  assert.match(src, /body\.code \|\| body\.error/);
+});
