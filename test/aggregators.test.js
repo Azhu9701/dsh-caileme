@@ -252,3 +252,17 @@ test('gpu-compute dataset keeps official-page quotes only and drops the rest', (
   assert.match(entries[0].catalog.description, /free of charge GPU access/);
   assert.equal(entries[0].claimUrl, 'https://research.google.com/colaboratory/faq.html');
 });
+
+test('domestic GPU platforms are listed only when the homepage still carries the brand', async () => {
+  const { readDomesticGpu } = await import('../src/aggregators.js');
+  const results = await readDomesticGpu({
+    fetch: async url => url.includes('autodl')
+      ? new Response('<title>AutoDL</title>')
+      : new Response('<title>something else</title>'),
+  });
+  assert.deepEqual(results.map(r => r.status), ['ok', 'unavailable', 'unavailable', 'unavailable']);
+  const entry = results[0].entries[0];
+  assert.equal(entry.catalog.category, 'gpu');
+  assert.equal(entry.verificationStatus, 'unverified', 'listing a homepage is not a welfare verification');
+  assert.deepEqual(entry.evidenceUrls, ['https://www.autodl.com/market/list']);
+});

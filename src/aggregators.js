@@ -445,6 +445,65 @@ const ffdSections = new Set([
 ]);
 
 // ripienaar/free-for-dev：按「云服务」类目取 `* [名字](链接) - 说明` 行，只留事实字段。
+// 国内 GPU 算力平台：公开接口都在登录墙后面，只收录官网入口，
+// 用官网首页的品牌文案确认链接可达；额度与优惠一律待核对，不写进描述。
+export const domesticGpu = [
+  {
+    id: 'autodl',
+    vendor: 'AutoDL',
+    claim: 'https://www.autodl.com/market/list',
+    brand: /AutoDL/i,
+    description: 'GPU 算力租赁平台，按小时计费。是否有新用户代金券，以平台「券市场」为准（需登录）。',
+  },
+  {
+    id: 'gpushare',
+    vendor: '恒源云 GPUSHARE',
+    claim: 'https://www.gpushare.com/price',
+    brand: /恒源云/,
+    description: 'GPU 共享算力平台，按量计费。是否有新人券，以平台活动页为准（需登录）。',
+  },
+  {
+    id: 'matpool',
+    vendor: '矩池云 Matpool',
+    claim: 'https://matpool.com/',
+    brand: /矩池云|matpool/i,
+    description: 'GPU 算力租赁平台，支持主流深度学习框架镜像。优惠活动以官网为准。',
+  },
+  {
+    id: 'featurize',
+    vendor: 'Featurize',
+    claim: 'https://featurize.cn/',
+    brand: /featurize/i,
+    description: '云 GPU 平台，页面提供免费试用相关入口。具体时长与额度以官网为准。',
+  },
+];
+
+// 逐个确认官网可达且包含品牌文案；可达 → 收录为待核对条目，失败 → unavailable。
+export async function readDomesticGpu({ fetch = globalThis.fetch, now = Date.now, sources = domesticGpu } = {}) {
+  const observedAt = new Date(now()).toISOString();
+  return Promise.all(sources.map(async source => {
+    try {
+      const text = await readPublicText(fetch, source.claim, { maxBytes: 512 * 1024 });
+      if (!source.brand.test(text)) return { source, status: 'unavailable', observedAt, entries: [] };
+      return {
+        source, status: 'ok', observedAt,
+        entries: [{
+          id: `domestic-gpu-${source.id}`,
+          catalog: { vendor: source.vendor, description: source.description, models: [], cycle: 'other', category: 'gpu' },
+          claimUrl: source.claim,
+          evidenceUrls: [source.claim],
+          observedAt,
+          verificationStatus: 'unverified',
+          eligibilityStatus: 'unknown',
+          automationAllowed: 'unknown',
+        }],
+      };
+    } catch {
+      return { source, status: 'unavailable', observedAt, entries: [] };
+    }
+  }));
+}
+
 // 免费算力（Colab / ZeroGPU / Kaggle 等）：只取官方页原句，不做推算。
 function parseGpuCompute(data, source) {
   const entriesOut = [];
