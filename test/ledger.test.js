@@ -308,3 +308,13 @@ test('keeps exact cumulative use and prior evidence after local revocation', () 
     confirmedCashPaidTenThousandths: null, netSavingsMinor: null,
   });
 });
+
+test('a state carrying the scan diff fields is accepted, malformed diffs are rejected', async (t) => {
+  const { file } = await fixture(t);
+  const ledger = createLedger({ file, now });
+  const scan = { observedAt: '2026-12-19T00:00:00.000Z', sources: [{ url: 'https://x.dev/', status: 'ok' }], opportunities: [] };
+  const ok = await ledger.update(state => ({ ...state, lastScan: scan, lastScanAdded: ['hub-groq'], lastScanAddedAt: '2026-12-19T00:00:00.000Z' }));
+  assert.deepEqual(ok.lastScanAdded, ['hub-groq']);
+  await assert.rejects(ledger.update(state => ({ ...state, lastScanAdded: 'hub-groq' })), { code: 'INVALID_INPUT' });
+  await assert.rejects(ledger.update(state => ({ ...state, lastScanAdded: [123] })), { code: 'INVALID_INPUT' });
+});

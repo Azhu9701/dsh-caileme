@@ -59,6 +59,20 @@ export function createClaims({ file, now = Date.now } = {}) {
       await persist();
       return { ...entry };
     },
+    async merge(list) {
+      const current = await load();
+      const map = new Map(current.map(item => [item.id, item]));
+      for (const item of Array.isArray(list) ? list : []) {
+        if (!item || typeof item.id !== 'string' || !ID.test(item.id)) continue;
+        if (typeof item.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
+        if (typeof item.at !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(item.at)) continue;
+        const existing = map.get(item.id);
+        if (!existing || item.at >= (existing.at ?? '')) map.set(item.id, { id: item.id, date: item.date, at: item.at });
+      }
+      items = [...map.values()];
+      await persist();
+      return items.length;
+    },
     async unmark(input) {
       const id = input?.id;
       if (typeof id !== 'string' || !ID.test(id)) fail('INVALID_INPUT');

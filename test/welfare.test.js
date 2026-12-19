@@ -177,3 +177,30 @@ test('after the first scan, newly claimable channels are surfaced as a diff', as
   const third = await welfare.action({ action: 'scan' });
   assert.deepEqual(third.added, [], 'a channel that disappeared is not new again');
 });
+
+test('export_backup returns the local ledger and import_backup merges it back', async () => {
+  let state = {
+    monitoring: false, lastScan: null, resource: null,
+    records: [{ id: 'c1', accountAlias: 'main', status: 'credited', availableBefore: null, updatedAt: '2026-12-19T00:00:00.000Z' }],
+  };
+  const claims = { list: async () => [{ id: 'a', date: '2026-12-19', at: '2026-12-19T01:00:00.000Z' }], merge: async list => list.length };
+  const referrals = { list: async () => [{ id: 'a', code: 'X1', updatedAt: '2026-12-19T01:00:00.000Z' }], merge: async list => list.length };
+  const welfare = createWelfare({
+    now: () => now, version: '0.9.0',
+    ledger: { read: async () => state, update: async reducer => { state = reducer(state); return state; } },
+    radar: { scan: async () => ({ observedAt, sources: [], opportunities: [] }) },
+    plan: async () => ({ offerId: 'sf', officialRuleUrl: 'https://x/', ruleStatus: 'unavailable', generatedAt: observedAt }),
+    claims, referrals,
+  });
+  const exported = await welfare.action({ action: 'export_backup' });
+  assert.equal(exported.backup.pluginVersion, '0.9.0');
+  assert.equal(exported.backup.records.length, 1);
+  assert.equal(exported.backup.claims.length, 1);
+
+  const incoming = { ...exported.backup, records: [{ ...exported.backup.records[0], id: 'c2' }] };
+  const imported = await welfare.action({ action: 'import_backup', backup: incoming });
+  assert.equal(imported.records.length, 2, 'merge keeps the existing record');
+  assert.deepEqual(imported.imported, { records: 1, claims: 1, referrals: 1, skipped: { records: 0, claims: 0, referrals: 0 } });
+
+  await assert.rejects(welfare.action({ action: 'import_backup', backup: { app: 'other' } }), { code: 'INVALID_BACKUP' });
+});

@@ -84,6 +84,22 @@ export function createReferrals({ file, now = Date.now } = {}) {
       await persist();
       return { ...entry };
     },
+    async merge(list) {
+      const current = await load();
+      const map = new Map(current.map(item => [item.id, item]));
+      let taken = 0;
+      for (const item of Array.isArray(list) ? list : []) {
+        if (!valid(item)) continue;
+        const existing = map.get(item.id);
+        if (!existing || String(item.updatedAt ?? '') >= String(existing.updatedAt ?? '')) {
+          map.set(item.id, { ...item });
+          taken += 1;
+        }
+      }
+      items = [...map.values()];
+      await persist();
+      return taken;
+    },
     async remove(input) {
       const id = input?.id;
       if (typeof id !== 'string' || !ID.test(id)) fail('INVALID_INPUT');

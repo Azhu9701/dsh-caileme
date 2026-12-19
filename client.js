@@ -114,7 +114,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
-      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选',
+      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', outdated: '有新版本', newChannels: '较上次新增', newChannelsSuffix: '个可领渠道', onlyNew: '只看新增', notThisTime: '本次不再提醒', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -168,7 +168,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
-      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type',
+      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', outdated: 'New version', newChannels: 'Since last scan', newChannelsSuffix: 'new claimable channels', onlyNew: 'Show new only', notThisTime: 'Not this time', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -325,6 +325,9 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-offerfoot .cm-claim:hover {background:color-mix(in srgb,var(--tone) 18%,var(--cm-paper));}
       .caileme-panel .cm-value {font-size:12px;font-weight:650;color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
       .caileme-panel .cm-detail-link {font-size:12px;color:var(--dsw-alias-label-secondary);}
+      .caileme-panel .cm-file {display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:9px;cursor:pointer;font-size:13px;}
+      .caileme-panel .cm-file:hover {background:var(--dsw-alias-interactive-bg-hover);}
+      .caileme-panel .cm-file input {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
       .caileme-panel .cm-alert {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;padding:8px 12px;border-radius:10px;color:#8a3a00;background:color-mix(in srgb,#8a3a00 9%,var(--cm-paper));}
       body[data-ds-dark-theme] .caileme-panel .cm-alert {color:#ffc08a;background:color-mix(in srgb,#ffc08a 12%,var(--cm-paper));}
       .caileme-panel .cm-ease {font-size:12px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:0 6px;border-radius:6px;}
@@ -1117,6 +1120,7 @@ window.__ModuleLoader__.load({
             return false;
           }
           if (action === 'open_preset' && data?.preset) return data;
+          if (action === 'export_backup' && data?.backup) return data;
           if (typeof data?.monitoring !== 'boolean' || !Array.isArray(data.records) || !data.report) throw new Error('invalid_response');
           setState(data);
           if (action === 'record_usage' || action === 'revoke') setNotice({ key: 'recorded' });
@@ -1174,6 +1178,30 @@ window.__ModuleLoader__.load({
         };
       }, [state?.monitoring, state?.nextScanAt]);
 
+      async function exportBackup() {
+        const data = await run('export_backup');
+        if (!data?.backup) return;
+        const blob = new Blob([JSON.stringify(data.backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `caileme-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+        setNotice({ key: 'exported' });
+      }
+      async function importBackup(event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          const backup = JSON.parse(await file.text());
+          if (await run('import_backup', { backup })) setNotice({ key: 'imported' });
+        } catch (error) {
+          setNotice({ key: error?.code === 'UNSUPPORTED_BACKUP_SCHEMA' ? 'UNSUPPORTED_BACKUP_SCHEMA' : 'INVALID_BACKUP', error: true });
+        }
+      }
+
       return h('div', { className: 'caileme-panel', ref: panel, role: 'region', 'aria-labelledby': 'cm-page-title' },
         h('style', null, styles),
         h('div', { className: 'cm-layout' },
@@ -1209,7 +1237,14 @@ window.__ModuleLoader__.load({
               ...state.records.map(record => h(Record, { key: record.id, record, t, locale, run, busy,
                 resume: id => { select(id); go('radar'); } })),
               h('details', { className: 'cm-card' }, h('summary', null, t('resource')),
-                h(Resource, { t, locale, run, busy, resource: !state.resource?.recordId ? state.resource : null }))),
+                h(Resource, { t, locale, run, busy, resource: !state.resource?.recordId ? state.resource : null })),
+              h('section', { className: 'cm-card cm-stack' },
+                h('h2', null, t('backup')),
+                h('p', { className: 'cm-muted' }, t('backupHint')),
+                h('div', { className: 'cm-line' },
+                  button(t('exportBackup'), { disabled: busy, onClick: () => void exportBackup() }),
+                  h('label', { className: 'cm-file' }, t('importBackup'),
+                    h('input', { type: 'file', accept: 'application/json,.json', disabled: busy, onChange: event => void importBackup(event) }))))),
             tab === 'claims' && h(Today, { state, t, locale, run, busy, referrals: state.referrals ?? [], go }),
             tab === 'referrals' && h(Referrals, { state, t, run, busy }),
             tab === 'report' && h(Report, { report: state.report, t, locale })),

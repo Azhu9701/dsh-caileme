@@ -122,12 +122,19 @@ function validResource(resource, records) {
 }
 
 function validState(state) {
-  if (!hasFields(state, ['monitoring', 'lastScan', 'records', 'resource']) ||
+  if (!hasFields(state, ['monitoring', 'lastScan', 'records', 'resource'], ['lastScanAdded', 'lastScanAddedAt']) ||
       typeof state.monitoring !== 'boolean' || !Array.isArray(state.records) ||
       !state.records.every(validRecord) || new Set(state.records.map(record => record.id)).size !== state.records.length) {
     return false;
   }
   const { lastScan, resource } = state;
+  if (state.lastScanAdded !== undefined &&
+      (!Array.isArray(state.lastScanAdded) || state.lastScanAdded.length > 50 ||
+       !state.lastScanAdded.every(id => typeof id === 'string' && id.length <= 120)) &&
+      state.lastScanAdded !== null) {
+    return false;
+  }
+  if (state.lastScanAddedAt !== undefined && (typeof state.lastScanAddedAt !== 'string' || state.lastScanAddedAt.length > 40)) return false;
   return (lastScan === null || (hasFields(lastScan, ['observedAt', 'sources', 'opportunities'], ['scope']) &&
     typeof lastScan.observedAt === 'string' && Array.isArray(lastScan.sources) && Array.isArray(lastScan.opportunities))) &&
     validResource(resource, state.records);

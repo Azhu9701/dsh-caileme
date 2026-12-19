@@ -1,4 +1,5 @@
 import { applyClaimAction, isClaimAction, requireRecord, summarizeLedger, validProviderId } from './ledger.js';
+import { buildBackup, mergeBackup, readBackup } from './backup.js';
 
 const daily = 24 * 60 * 60_000;
 const retryDelay = 60 * 60_000;
@@ -11,7 +12,7 @@ function requireCreditedRecord(state, id) {
   if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
-export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, updateCheck, now = Date.now, clock = globalThis }) {
+export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, updateCheck, version, now = Date.now, clock = globalThis }) {
   let active = false;
   let generation = 0;
   let timer;
@@ -140,6 +141,30 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_INPUT');
       const { action } = input;
       if (action === 'plan') return { plan: await plan() };
+      if (action === 'export_backup') {
+        const state = await ledger.read();
+        return {
+          backup: buildBackup({
+            version, state, now,
+            claims: claims ? await claims.list() : [],
+            referrals: referrals ? await referrals.list() : [],
+          }),
+        };
+      }
+      if (action === 'import_backup') {
+        const parsed = readBackup(input.backup);
+        await ledger.update(state => mergeBackup(state, parsed));
+        if (claims) await claims.merge(parsed.claims);
+        if (referrals) await referrals.merge(parsed.referrals);
+        const next = await snapshot();
+        return {
+          ...next,
+          imported: {
+            records: parsed.records.length, claims: parsed.claims.length,
+            referrals: parsed.referrals.length, skipped: parsed.skipped,
+          },
+        };
+      }
       if (action === 'scan') {
         await scanNow();
       } else if (action === 'set_monitoring') {
