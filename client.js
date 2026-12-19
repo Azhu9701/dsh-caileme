@@ -3,6 +3,17 @@ window.__ModuleLoader__.load({
   factory(require) {
     const { createElement: h, useEffect, useRef, useState, useSyncExternalStore } = require('react');
     const panelId = 'caileme';
+    // UI 偏好：只记用户自己选的页签/筛选/排序；存不了就只在本轮生效。
+    const PREF_KEY = 'cailemePrefsV1';
+    function loadPrefs() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch { return {}; }
+    }
+    function savePrefs(patch) {
+      try { localStorage.setItem(PREF_KEY, JSON.stringify({ ...loadPrefs(), ...patch })); } catch { /* 隐私模式 */ }
+    }
     const namespace = 'caileme.panel';
     const projectUrl = 'https://github.com/Azhu9701/dsh-caileme';
     const tipUrl = 'https://ifdian.net/a/Azhu97';
@@ -816,15 +827,16 @@ window.__ModuleLoader__.load({
             title: `${t('claimTitle')} · ${trustedUrl(claim)?.hostname ?? ''}` }, `${t('claim')} ↗`)));
     }
 
-    function Radar({ state, locale, t, busy, referrals }) {
-      const [filter, setFilter] = useState('all');
+    function Radar({ state, locale, t, busy, referrals, prefs }) {
+      const [filter, setFilter] = useState(prefs.filter ?? 'all');
       const [query, setQuery] = useState('');
-      const [claimableOnly, setClaimableOnly] = useState(false);
-      const [worthyOnly, setWorthyOnly] = useState(false);
+      const [claimableOnly, setClaimableOnly] = useState(Boolean(prefs.claimableOnly));
+      const [worthyOnly, setWorthyOnly] = useState(Boolean(prefs.worthyOnly));
       const [onlyNew, setOnlyNew] = useState(false);
       const [seenAdded, setSeenAdded] = useState(() => { try { return localStorage.getItem('caileme.seenAdded') ?? ''; } catch { return ''; } });
-      const [cat, setCat] = useState('all');
-      const [sortBy, setSortBy] = useState('worth');
+      const [cat, setCat] = useState(prefs.cat ?? 'all');
+      const [sortBy, setSortBy] = useState(prefs.sortBy ?? 'worth');
+      useEffect(() => { savePrefs({ filter, claimableOnly, worthyOnly, cat, sortBy }); }, [filter, claimableOnly, worthyOnly, cat, sortBy]);
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
       const items = scan.opportunities.filter(item => item.id !== offerId);
@@ -1074,17 +1086,24 @@ window.__ModuleLoader__.load({
       const locale = useSyncExternalStore(subscribe, getLocale);
       const copy = locale === 'zh' ? zh : en;
       const t = key => translate(locale, key, copy[key]);
+      const prefs = useRef(loadPrefs()).current;
       const [state, setState] = useState(null);
-      const [tab, setTab] = useState('radar');
+      const [tab, setTab] = useState(prefs.tab ?? 'radar');
       const [selected, select] = useState(null);
       const [running, setRunning] = useState('');
       const panel = useRef(null);
+      useEffect(() => { savePrefs({ tab }); }, [tab]);
       function go(tabName) {
         setTab(tabName);
         setNotice(null);
         panel.current?.scrollTo({ top: 0 });
       }
       const [notice, setNotice] = useState(null);
+      useEffect(() => {
+        if (!notice || notice.error) return undefined;
+        const timer = window.setTimeout(() => setNotice(null), 4000);
+        return () => window.clearTimeout(timer);
+      }, [notice]);
       const [busy, setBusy] = useState(false);
       const pending = useRef(null);
       const sequence = useRef(0);
@@ -1230,7 +1249,7 @@ window.__ModuleLoader__.load({
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
               h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records'), referrals: state.referrals ?? [] }),
-              h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [] }))),
+              h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [], prefs }))),
             tab === 'records' && h('section', { className: 'cm-stack' },
               h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
               h('p', { className: 'cm-muted' }, t(state.records.length ? 'planIntro' : 'noHistory')),
