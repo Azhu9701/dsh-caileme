@@ -52,9 +52,10 @@ export function createClaims({ file, now = Date.now } = {}) {
       if (typeof id !== 'string' || !ID.test(id)) fail('INVALID_INPUT');
       const at = new Date(now()).toISOString();
       const list = await load();
-      const entry = { id, at, date: shanghaiDate(now()) };
       const index = list.findIndex(item => item.id === id);
-      if (index >= 0) list[index] = entry;
+      const count = (index >= 0 ? Number(list[index].count) || 0 : 0) + 1;
+      const entry = { id, at, date: shanghaiDate(now()), count };
+      if (index >= 0) list[index] = { ...list[index], ...entry };
       else list.push(entry);
       await persist();
       return { ...entry };
@@ -67,7 +68,8 @@ export function createClaims({ file, now = Date.now } = {}) {
         if (typeof item.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
         if (typeof item.at !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(item.at)) continue;
         const existing = map.get(item.id);
-        if (!existing || item.at >= (existing.at ?? '')) map.set(item.id, { id: item.id, date: item.date, at: item.at });
+        const count = Math.max(Number(item.count) || 1, existing ? Number(existing.count) || 1 : 1);
+        if (!existing || item.at >= (existing.at ?? '')) map.set(item.id, { id: item.id, date: item.date, at: item.at, count });
       }
       items = [...map.values()];
       await persist();

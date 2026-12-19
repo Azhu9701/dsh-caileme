@@ -40,3 +40,20 @@ test('cycles decide whether a mark still counts today', () => {
   assert.equal(isClaimedInPeriod({ ...claim, date: '2026-01-01' }, 'new', today), true, 'one-off stays done');
   assert.equal(isClaimedInPeriod(undefined, 'day', today), false);
 });
+test('repeated marks accumulate a count used for the frequent list', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'caileme-claims-count-'));
+  try {
+    const file = join(dir, 'claims.json');
+    const store = createClaims({ file, now: () => Date.parse('2026-12-15T01:00:00Z') });
+    await store.mark({ id: 'hub-groq' });
+    await store.mark({ id: 'hub-groq' });
+    await store.mark({ id: 'hub-cohere' });
+    const list = await store.list();
+    assert.equal(list.find(item => item.id === 'hub-groq').count, 2);
+    assert.equal(list.find(item => item.id === 'hub-cohere').count, 1);
+    const reopened = createClaims({ file });
+    assert.equal((await reopened.list()).find(item => item.id === 'hub-groq').count, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

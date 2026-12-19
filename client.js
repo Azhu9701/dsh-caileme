@@ -125,7 +125,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
-      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
+      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', frequent: '⭐ 常用', frequentBadge: '常领', quickPlaceholder: '跳到页签或渠道…', quickEmpty: '没有匹配项', quickTabs: '页签', quickChannels: '渠道', quickHint: '⌘K 直达', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', outdated: '有新版本', newChannels: '较上次新增', newChannelsSuffix: '个可领渠道', onlyNew: '只看新增', notThisTime: '本次不再提醒', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -179,7 +179,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
-      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
+      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', frequent: '⭐ Frequent', frequentBadge: 'frequent', quickPlaceholder: 'Jump to a tab or channel…', quickEmpty: 'No match', quickTabs: 'Tabs', quickChannels: 'Channels', quickHint: '⌘K to jump', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', outdated: 'New version', newChannels: 'Since last scan', newChannelsSuffix: 'new claimable channels', onlyNew: 'Show new only', notThisTime: 'Not this time', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -272,6 +272,7 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-support {display:flex;align-items:center;gap:6px;margin-inline-start:auto;}
       .caileme-panel .cm-support a {display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;min-height:30px;box-sizing:border-box;font-size:13px;font-weight:600;white-space:nowrap;color:var(--cm-ink);}
       .caileme-panel .cm-support a:hover {background:var(--dsw-alias-interactive-bg-hover);text-decoration:none;}
+      .caileme-panel .cm-kbd {font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l3);border-radius:6px;padding:0 6px;min-height:24px;}
       .caileme-panel .cm-version {font-size:12px;font-weight:500;color:var(--dsw-alias-label-secondary);letter-spacing:0;}
       .caileme-panel .cm-update {display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 10px;border-radius:9px;font-size:13px;font-weight:600;color:#0d5c46;background:color-mix(in srgb,#0d5c46 10%,var(--cm-paper));}
       body[data-ds-dark-theme] .caileme-panel .cm-update {color:#7fe3b8;background:color-mix(in srgb,#7fe3b8 14%,var(--cm-paper));}
@@ -339,9 +340,17 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-file {display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 12px;border:1px solid var(--dsw-alias-border-l3);border-radius:9px;cursor:pointer;font-size:13px;}
       .caileme-panel .cm-file:hover {background:var(--dsw-alias-interactive-bg-hover);}
       .caileme-panel .cm-file input {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+      .caileme-panel .cm-quick {position: absolute; inset: 0; z-index: 5; display: grid; place-items: start center; padding-top: 12vh;}
+      .caileme-panel .cm-quick-scrim {position: absolute; inset: 0; background: rgba(15,17,21,.28); z-index: -1;}
+      .caileme-panel .cm-quick-box {width: min(520px, 90%); background: var(--cm-paper); border: 1px solid var(--dsw-alias-border-l3); border-radius: 14px; padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.18);}
+      .caileme-panel .cm-quick-box input {width: 100%; box-sizing: border-box; min-height: 38px; border-radius: 10px;}
+      .caileme-panel .cm-quick-list {list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow: auto;}
+      .caileme-panel .cm-quick-list button {width: 100%; display: flex; justify-content: space-between; gap: 10px; text-align: start; border: 0; background: transparent; padding: 6px 8px; border-radius: 8px;}
+      .caileme-panel .cm-quick-list button[aria-current=true] {background: color-mix(in srgb, var(--cm-orange) 12%, var(--cm-paper));}
       .caileme-panel .cm-alert {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;padding:8px 12px;border-radius:10px;color:#8a3a00;background:color-mix(in srgb,#8a3a00 9%,var(--cm-paper));}
       body[data-ds-dark-theme] .caileme-panel .cm-alert {color:#ffc08a;background:color-mix(in srgb,#ffc08a 12%,var(--cm-paper));}
       .caileme-panel .cm-ease {font-size:12px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:0 6px;border-radius:6px;}
+      .caileme-panel .cm-worth.cm-freq {background:color-mix(in srgb,var(--cm-blue) 14%,var(--cm-paper));color:var(--cm-blue);}
       .caileme-panel .cm-worth {font-size:12px;font-weight:700;color:#7a3b00;background:linear-gradient(110deg,#ffe88d,#ffbe70);padding:1px 7px;border-radius:6px;}
       .caileme-panel .cm-stale {font-size:12px;font-weight:600;color:#a33b12;background:color-mix(in srgb,#a33b12 10%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
       body[data-ds-dark-theme] .caileme-panel .cm-stale {color:#ffb38f;background:color-mix(in srgb,#ffb38f 14%,var(--cm-paper));}
@@ -776,7 +785,7 @@ window.__ModuleLoader__.load({
       (Number(Boolean(claimOf(b))) - Number(Boolean(claimOf(a)))) ||
       (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0) || String(a.catalog?.vendor ?? a.id).localeCompare(String(b.catalog?.vendor ?? b.id), 'zh');
 
-    function Offer({ item, t, locale, referrals }) {
+    function Offer({ item, t, locale, referrals, frequent = [] }) {
       const [more, setMore] = useState(false);
       const { id, catalog, allocation } = item;
       const [name, mark, tone] = Object.hasOwn(brands, id) ? brands[id] : [catalog?.vendor || id.replaceAll('-', ' '),
@@ -815,6 +824,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cm-offerfoot' },
           catalog?.valueYuan && h('span', { className: 'cm-value' }, `${t('value')}${catalog.valueYuan}`),
           catalog?.ease && h('span', { className: 'cm-ease' }, t(EASE_LABEL[catalog.ease])),
+          frequent.includes(item.id) && h('span', { className: 'cm-worth cm-freq' }, `★ ${t('frequentBadge')}`),
           worthOf(item) >= 20 && h('span', { className: 'cm-worth', title: t('worthyTop') }, t('worthy')),
           catalog?.stale && h('span', { className: 'cm-stale' }, t('stale')),
           !catalog?.stale && catalog?.freshness === 'aging' && h('span', { className: 'cm-stale cm-aging' }, t('aging')),
@@ -827,7 +837,7 @@ window.__ModuleLoader__.load({
             title: `${t('claimTitle')} · ${trustedUrl(claim)?.hostname ?? ''}` }, `${t('claim')} ↗`)));
     }
 
-    function Radar({ state, locale, t, busy, referrals, prefs }) {
+    function Radar({ state, locale, t, busy, referrals, prefs, jump, onJump }) {
       const [filter, setFilter] = useState(prefs.filter ?? 'all');
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(Boolean(prefs.claimableOnly));
@@ -836,6 +846,17 @@ window.__ModuleLoader__.load({
       const [seenAdded, setSeenAdded] = useState(() => { try { return localStorage.getItem('caileme.seenAdded') ?? ''; } catch { return ''; } });
       const [cat, setCat] = useState(prefs.cat ?? 'all');
       const [sortBy, setSortBy] = useState(prefs.sortBy ?? 'worth');
+      useEffect(() => {
+        if (!jump) return;
+        setQuery(jump.label ?? '');
+        setFilter('all');
+        setCat('all');
+        setClaimableOnly(false);
+        setWorthyOnly(false);
+        setOnlyNew(false);
+        setFreqOnly(false);
+        onJump?.();
+      }, [jump]);
       useEffect(() => { savePrefs({ filter, claimableOnly, worthyOnly, cat, sortBy }); }, [filter, claimableOnly, worthyOnly, cat, sortBy]);
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
@@ -849,6 +870,12 @@ window.__ModuleLoader__.load({
       const catOf = item => item.catalog?.category ?? 'ai';
       const catKeys = ['all', 'ai', 'cloud', 'gpu', 'relay'];
       const catCounts = Object.fromEntries(catKeys.map(key => [key, items.filter(item => key === 'all' || catOf(item) === key).length]));
+      const claims = Array.isArray(state.claims) ? state.claims : [];
+      const frequent = claims.slice()
+        .sort((a, b) => (Number(b.count) || 1) - (Number(a.count) || 1) || String(b.at ?? '').localeCompare(String(a.at ?? '')))
+        .slice(0, 5).map(claim => claim.id);
+      const frequentCount = items.filter(item => frequent.includes(item.id)).length;
+      const [freqOnly, setFreqOnly] = useState(false);
       const added = Array.isArray(state.added) ? state.added : [];
       const showAdded = added.length > 0 && Boolean(state.addedAt) && state.addedAt !== seenAdded;
       function dismissAdded() {
@@ -859,7 +886,8 @@ window.__ModuleLoader__.load({
       const worthyCount = items.filter(item => worthOf(item) >= 20).length;
       const groups = ['all', 'day', 'month', 'new', 'limited', 'other'].map(key => ({ key,
         items: items.filter(item => (key === 'all' || cycleOf(item) === key) && matching(item) && (!claimableOnly || claimable(item))
-          && (!worthyOnly || worthOf(item) >= 20) && (!onlyNew || added.includes(item.id)) && (cat === 'all' || catOf(item) === cat)),
+          && (!worthyOnly || worthOf(item) >= 20) && (!onlyNew || added.includes(item.id)) && (!freqOnly || frequent.includes(item.id))
+        && (cat === 'all' || catOf(item) === cat)),
       })).filter(group => group.key === 'all' || group.items.length);
       const active = groups.find(group => group.key === filter) ?? groups[0];
       const claimableCount = items.filter(claimable).length;
@@ -889,6 +917,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cm-line' },
             button(t(sortBy === 'worth' ? 'worthOn' : 'worth'), { className: 'cm-plain cm-small', 'aria-pressed': sortBy === 'worth', title: t('worthHint'),
               onClick: () => setSortBy(sortBy === 'worth' ? 'smart' : 'worth') }),
+            frequentCount > 0 && button(`${t('frequent')} ${frequentCount}`, {
+              className: 'cm-plain cm-small', 'aria-pressed': freqOnly, disabled: busy, onClick: () => setFreqOnly(!freqOnly) }),
             worthyCount > 0 && button(`${t('worthy')} ${worthyCount}`, {
               className: 'cm-plain cm-small', 'aria-pressed': worthyOnly, title: t('worthyTop'), disabled: busy, onClick: () => setWorthyOnly(!worthyOnly) }),
             claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
@@ -896,7 +926,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cm-shelf' },
           ...(active?.items ?? []).slice().sort(sortBy === 'worth'
             ? (a, b) => (Number(Boolean(a.catalog?.stale)) - Number(Boolean(b.catalog?.stale))) || worthOf(b) - worthOf(a) || orderOffers(a, b)
-            : orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals })),
+            : orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals, frequent })),
           !active?.items.length && h('p', { className: 'cm-muted' }, t('noMatch'))),
         down && h('div', { className: 'cm-alert', role: 'status' },
           `${t('allSourcesDown')} ${dateTime(scan.observedAt, locale, t('unknown'))}`,
@@ -1090,9 +1120,43 @@ window.__ModuleLoader__.load({
       const [state, setState] = useState(null);
       const [tab, setTab] = useState(prefs.tab ?? 'radar');
       const [selected, select] = useState(null);
+      const [quick, setQuick] = useState(null);
+      const [jump, setJump] = useState(null);
       const [running, setRunning] = useState('');
       const panel = useRef(null);
       useEffect(() => { savePrefs({ tab }); }, [tab]);
+      useEffect(() => {
+        function onKey(event) {
+          if ((event.metaKey || event.ctrlKey) && !event.altKey && (event.key === 'k' || event.key === 'K')) {
+            event.preventDefault();
+            setQuick({ query: '', index: 0 });
+            return;
+          }
+          if (event.key === 'Escape') setQuick(current => (current ? null : current));
+        }
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, []);
+      function quickEntries(current) {
+        const needle = (current?.query ?? '').trim().toLowerCase();
+        const tabs = [
+          ['radar', t('radar')], ['today', t('today')], ['records', t('records')],
+          ['referrals', t('referrals')], ['report', t('report')],
+        ].filter(([, label]) => !needle || label.toLowerCase().includes(needle))
+          .map(([key, label]) => ({ kind: 'tab', key, label }));
+        const offers = (state?.lastScan?.opportunities ?? [])
+          .map(item => ({ kind: 'offer', id: item.id, label: item.catalog?.vendor ?? item.id, hint: item.catalog?.category ?? '' }))
+          .filter(entry => !needle || `${entry.label} ${entry.id}`.toLowerCase().includes(needle))
+          .slice(0, 8);
+        return [...tabs, ...offers];
+      }
+      function activateQuick(entry) {
+        if (!entry) return;
+        setQuick(null);
+        if (entry.kind === 'tab') { go(entry.key); return; }
+        go('radar');
+        setJump({ id: entry.id, label: entry.label, at: Date.now() });
+      }
       function go(tabName) {
         setTab(tabName);
         setNotice(null);
@@ -1232,6 +1296,8 @@ window.__ModuleLoader__.load({
               state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'claims', 'records', 'referrals', 'report'].map(name =>
                 button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
               h(RelayLink, { t }), h(SupportLinks, { t }),
+              h('button', { className: 'cm-plain cm-small cm-kbd', title: t('quickHint'), onClick: () => setQuick({ query: '', index: 0 }),
+                'aria-label': t('quickHint') }, '⌘K'),
               state?.update?.outdated && h('a', { className: 'cm-update', href: `${projectUrl}/releases`,
                 target: '_blank', rel: 'noopener noreferrer', title: t('outdatedHint') }, `🔄 ${t('outdated')} ${state.update.latest}`),
               state ? h('div', { className: 'cm-line cm-tools' },
@@ -1249,7 +1315,7 @@ window.__ModuleLoader__.load({
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
               h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records'), referrals: state.referrals ?? [] }),
-              h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [], prefs }))),
+              h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [], prefs, jump, onJump: () => setJump(null) }))),
             tab === 'records' && h('section', { className: 'cm-stack' },
               h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
               h('p', { className: 'cm-muted' }, t(state.records.length ? 'planIntro' : 'noHistory')),
@@ -1268,6 +1334,29 @@ window.__ModuleLoader__.load({
             tab === 'referrals' && h(Referrals, { state, t, run, busy }),
             tab === 'report' && h(Report, { report: state.report, t, locale })),
         ),
+        quick && (() => {
+          const entries = quickEntries(quick);
+          const active = Math.min(quick.index ?? 0, Math.max(0, entries.length - 1));
+          return h('div', { className: 'cm-quick', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('quickPlaceholder') },
+            h('div', { className: 'cm-quick-box' },
+              h('input', {
+                autoFocus: true, value: quick.query, placeholder: t('quickPlaceholder'), 'aria-label': t('quickPlaceholder'),
+                onChange: event => setQuick({ query: event.target.value, index: 0 }),
+                onKeyDown: event => {
+                  if (event.key === 'ArrowDown') { event.preventDefault(); setQuick(current => ({ ...current, index: Math.min((current.index ?? 0) + 1, entries.length - 1) })); }
+                  else if (event.key === 'ArrowUp') { event.preventDefault(); setQuick(current => ({ ...current, index: Math.max((current.index ?? 0) - 1, 0) })); }
+                  else if (event.key === 'Enter') { event.preventDefault(); activateQuick(entries[active]); }
+                },
+              }),
+              entries.length === 0 && h('p', { className: 'cm-muted' }, t('quickEmpty')),
+              h('ul', { className: 'cm-quick-list' }, entries.map((entry, index) => h('li', { key: `${entry.kind}:${entry.key ?? entry.id}` },
+                h('button', { type: 'button', 'aria-current': index === active ? 'true' : undefined,
+                  onMouseEnter: () => setQuick(current => ({ ...current, index })),
+                  onClick: () => activateQuick(entry) },
+                  h('span', null, entry.label),
+                  h('span', { className: 'cm-hint' }, entry.kind === 'tab' ? t('quickTabs') : (entry.hint || t('quickChannels')))))))),
+            h('div', { className: 'cm-quick-scrim', onClick: () => setQuick(null) }));
+        })(),
       );
     }
 
