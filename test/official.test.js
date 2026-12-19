@@ -78,3 +78,12 @@ test('translator reuses DSH service, caches by source text and degrades to Engli
     await rm(dir, { recursive: true, force: true });
   }
 });
+test('official cloud free-trial pages are registered with distinct ids and vendors', async () => {
+  const { officialSources } = await import('../src/official.js');
+  const ids = officialSources.map(source => source.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ['aliyun-free-trial', 'tencent-cloud-free', 'huaweicloud-free', 'aws-free-tier', 'oracle-always-free']) {
+    assert.ok(ids.includes(id), id);
+  }
+  assert.ok(officialSources.every(source => /^https:\/\//.test(source.url) && /^https:\/\//.test(source.claim)));
+});
