@@ -117,7 +117,7 @@ window.__ModuleLoader__.load({
       worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
-      heroTitle: '今天的羊毛都在这了', outdated: '有新版本', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
+      heroTitle: '今天的羊毛都在这了', outdated: '有新版本', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
       claimsTab: '今日领取', claimsTitle: '今日领取', claimsLeft: '个可领', claimsBtn: '一键过一遍',
       claimsMark: '已领，记一笔', claimsNext: '领到了，下一个', claimsSkip: '跳过', claimsExit: '退出',
       claimsDone: '今天的都过完了，明天再来。', claimsProgress: '第', claimsAllDone: '今天没有待领的了。',
@@ -171,7 +171,7 @@ window.__ModuleLoader__.load({
       worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
-      heroTitle: 'Everything free today, in one place', outdated: 'New version', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
+      heroTitle: 'Everything free today, in one place', outdated: 'New version', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
       claimsTab: 'Today', claimsTitle: "Today's claims", claimsLeft: 'claimable', claimsBtn: 'Walk through all',
       claimsMark: 'Claimed, log it', claimsNext: 'Claimed · next', claimsSkip: 'Skip', claimsExit: 'Exit',
       claimsDone: "That's all for today. See you tomorrow.", claimsProgress: 'Step', claimsAllDone: 'Nothing left to claim today.',
@@ -261,6 +261,7 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-support {display:flex;align-items:center;gap:6px;margin-inline-start:auto;}
       .caileme-panel .cm-support a {display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;min-height:30px;box-sizing:border-box;font-size:13px;font-weight:600;white-space:nowrap;color:var(--cm-ink);}
       .caileme-panel .cm-support a:hover {background:var(--dsw-alias-interactive-bg-hover);text-decoration:none;}
+      .caileme-panel .cm-version {font-size:12px;font-weight:500;color:var(--dsw-alias-label-secondary);letter-spacing:0;}
       .caileme-panel .cm-update {display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 10px;border-radius:9px;font-size:13px;font-weight:600;color:#0d5c46;background:color-mix(in srgb,#0d5c46 10%,var(--cm-paper));}
       body[data-ds-dark-theme] .caileme-panel .cm-update {color:#7fe3b8;background:color-mix(in srgb,#7fe3b8 14%,var(--cm-paper));}
       .caileme-panel .cm-update:hover {text-decoration:none;background:color-mix(in srgb,#0d5c46 18%,var(--cm-paper));}
@@ -324,6 +325,8 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-offerfoot .cm-claim:hover {background:color-mix(in srgb,var(--tone) 18%,var(--cm-paper));}
       .caileme-panel .cm-value {font-size:12px;font-weight:650;color:var(--cm-gold);background:color-mix(in srgb,var(--cm-gold) 12%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
       .caileme-panel .cm-detail-link {font-size:12px;color:var(--dsw-alias-label-secondary);}
+      .caileme-panel .cm-alert {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;padding:8px 12px;border-radius:10px;color:#8a3a00;background:color-mix(in srgb,#8a3a00 9%,var(--cm-paper));}
+      body[data-ds-dark-theme] .caileme-panel .cm-alert {color:#ffc08a;background:color-mix(in srgb,#ffc08a 12%,var(--cm-paper));}
       .caileme-panel .cm-ease {font-size:12px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:0 6px;border-radius:6px;}
       .caileme-panel .cm-worth {font-size:12px;font-weight:700;color:#7a3b00;background:linear-gradient(110deg,#ffe88d,#ffbe70);padding:1px 7px;border-radius:6px;}
       .caileme-panel .cm-stale {font-size:12px;font-weight:600;color:#a33b12;background:color-mix(in srgb,#a33b12 10%,var(--cm-paper));padding:1px 7px;border-radius:6px;}
@@ -836,6 +839,7 @@ window.__ModuleLoader__.load({
       })).filter(group => group.key === 'all' || group.items.length);
       const active = groups.find(group => group.key === filter) ?? groups[0];
       const claimableCount = items.filter(claimable).length;
+      const down = Array.isArray(scan.sources) && scan.sources.length > 0 && scan.sources.every(src => src.status !== 'ok');
       const sourceNames = { 'mozhenzhen.com': 'source_mozhenzhen', 'developers.cloudflare.com': 'source_cloudflare', 'www.siliconflow.cn': 'source_siliconflow', 'openrouter.ai': 'source_openrouter' };
       return h('section', { className: 'cm-leads cm-stack' },
         h('div', { className: 'cm-line cm-between' }, h('h2', null, t('more'), h('span', { className: 'cm-hint' }, ` ${items.length} ${t('channels')}`)),
@@ -866,6 +870,9 @@ window.__ModuleLoader__.load({
             ? (a, b) => (Number(Boolean(a.catalog?.stale)) - Number(Boolean(b.catalog?.stale))) || worthOf(b) - worthOf(a) || orderOffers(a, b)
             : orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals })),
           !active?.items.length && h('p', { className: 'cm-muted' }, t('noMatch'))),
+        down && h('div', { className: 'cm-alert', role: 'status' },
+          `${t('allSourcesDown')} ${dateTime(scan.observedAt, locale, t('unknown'))}`,
+          button(t('retryNow'), { className: 'cm-plain cm-small', disabled: busy, onClick: () => void run('scan') })),
         h('div', { className: 'cm-fine cm-hint' }, t('modelOrigin'), link('https://mozhenzhen.com/wool', t('catalog'))),
         monitorError && h('p', { role: 'alert' }, message(t, monitorError)),
         h('details', { className: 'cm-muted', open: scan.sources.some(src => src.status !== 'ok') || undefined },
@@ -1064,14 +1071,18 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState(null);
       const [busy, setBusy] = useState(false);
       const pending = useRef(null);
+      const sequence = useRef(0);
 
       async function run(action, args) {
         if (pending.current) return false;
+        const seq = ++sequence.current;
         if (credentialLike(args?.accountAlias ?? args?.providerId, args?.accountAlias !== undefined)) {
           setNotice({ key: 'credentialLike', error: true });
           return false;
         }
         const controller = new AbortController();
+        let timedOut = false;
+        const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, 20_000);
         pending.current = controller;
         setBusy(true);
         setNotice(null);
@@ -1085,7 +1096,7 @@ window.__ModuleLoader__.load({
             }),
           });
           const data = await response.json();
-          if (controller.signal.aborted) return false;
+          if (controller.signal.aborted || seq !== sequence.current) return false;
           if (!response.ok || typeof data?.error === 'string') {
             if (data?.error === 'CAMPAIGN_UNVERIFIED') setState(previous => ({ ...previous, lastScan: null }));
             const key = typeof data?.error === 'string' && Object.hasOwn(en, data.error) ? data.error : 'failed';
@@ -1098,9 +1109,11 @@ window.__ModuleLoader__.load({
           if (action === 'record_usage' || action === 'revoke') setNotice({ key: 'recorded' });
           return data;
         } catch (_error) {
-          if (!controller.signal.aborted) setNotice({ key: 'network', error: true });
+          if (timedOut) setNotice({ key: 'timeout', error: true });
+          else if (!controller.signal.aborted) setNotice({ key: 'network', error: true });
           return false;
         } finally {
+          window.clearTimeout(timer);
           if (pending.current === controller) {
             pending.current = null;
             setBusy(false);
@@ -1153,10 +1166,14 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cm-layout' },
           h('header', { className: 'cm-header' },
             h('div', { className: 'cm-toolbar' },
-              h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title')),
+              h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title'),
+                h('span', { className: 'cm-version', title: `${t('versionLabel')} ${state?.update?.current ?? ''}` },
+                  state?.update ? `v${state.update.current}` : '')),
               state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'claims', 'records', 'referrals', 'report'].map(name =>
                 button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
               h(RelayLink, { t }), h(SupportLinks, { t }),
+              state?.update?.outdated && h('a', { className: 'cm-update', href: `${projectUrl}/releases`,
+                target: '_blank', rel: 'noopener noreferrer', title: t('outdatedHint') }, `🔄 ${t('outdated')} ${state.update.latest}`),
               state ? h('div', { className: 'cm-line cm-tools' },
                 button([t('monitor'), h('i', { key: 'switch', 'aria-hidden': true })], {
                   className: 'cm-plain cm-toggle', role: 'switch', 'aria-checked': state.monitoring, disabled: busy,
