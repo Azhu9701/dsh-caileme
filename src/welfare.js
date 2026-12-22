@@ -1,5 +1,6 @@
 import { applyClaimAction, isClaimAction, requireRecord, summarizeLedger, validProviderId } from './ledger.js';
 import { buildBackup, mergeBackup, readBackup } from './backup.js';
+import { usesFor } from './use-map.js';
 
 const daily = 24 * 60 * 60_000;
 const retryDelay = 60 * 60_000;
@@ -60,7 +61,9 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       sources: [...publicScan.sources, {
         url: recipe.officialRuleUrl, status: matched ? 'ok' : recipe.ruleStatus, observedAt,
       }],
-      opportunities: [opportunity, ...publicScan.opportunities.filter(item => item.id !== recipe.offerId)],
+      // 「用在哪」是纯指路信息：只加不删，渠道自己没有就不显示。
+      opportunities: [opportunity, ...publicScan.opportunities.filter(item => item.id !== recipe.offerId)]
+        .map(item => { const uses = usesFor(item); return uses.length ? { ...item, uses } : item; }),
     };
   }
 

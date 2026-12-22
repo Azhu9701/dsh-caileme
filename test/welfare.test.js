@@ -204,3 +204,22 @@ test('export_backup returns the local ledger and import_backup merges it back', 
 
   await assert.rejects(welfare.action({ action: 'import_backup', backup: { app: 'other' } }), { code: 'INVALID_BACKUP' });
 });
+
+test('snapshot carries the "use it in" mapping for channels that have one', async () => {
+  let state = { monitoring: false, lastScan: null, records: [], resource: null };
+  const welfare = createWelfare({
+    now: () => now,
+    ledger: { read: async () => state, update: async r => { state = r(state); return state; } },
+    radar: { scan: async () => ({ observedAt, sources: [{ status: 'ok' }], opportunities: [
+      { id: 'aggregator-exa', catalog: { vendor: 'Exa' }, claimUrl: 'https://exa.ai/' },
+      { id: 'official-modal-free', catalog: { vendor: 'Modal' } },
+    ] }) },
+    plan: async () => ({ offerId: 'sf', officialRuleUrl: 'https://x/', ruleStatus: 'unavailable', generatedAt: observedAt }),
+  });
+  const snapshot = await welfare.action({ action: 'scan' });
+  const exa = snapshot.lastScan.opportunities.find(item => item.id === 'aggregator-exa');
+  assert.equal(exa.uses[0].plugin, 'free search');
+  assert.equal(exa.uses[0].ref, 'EXA_API_KEY');
+  const modal = snapshot.lastScan.opportunities.find(item => item.id === 'official-modal-free');
+  assert.equal(modal.uses, undefined, 'no guessing when nothing matches');
+});
