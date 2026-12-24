@@ -223,3 +223,21 @@ test('snapshot carries the "use it in" mapping for channels that have one', asyn
   const modal = snapshot.lastScan.opportunities.find(item => item.id === 'official-modal-free');
   assert.equal(modal.uses, undefined, 'no guessing when nothing matches');
 });
+
+test('custom channels can be added and removed through ledger actions', async () => {
+  let state = { monitoring: false, lastScan: null, records: [], resource: null };
+  const welfare = createWelfare({
+    now: () => now,
+    ledger: { read: async () => state, update: async r => { state = r(state); return state; } },
+    radar: { scan: async () => ({ observedAt, sources: [], opportunities: [] }) },
+    plan: async () => ({ offerId: 'sf', officialRuleUrl: 'https://x/', ruleStatus: 'unavailable', generatedAt: observedAt }),
+  });
+  const added = await welfare.action({ action: 'add_channel', vendor: '羊毛站', url: 'https://wool.example.dev/', cycle: 'day', category: 'cloud' });
+  assert.equal(added.customChannels.length, 1);
+  const channelId = added.customChannels[0].id;
+  assert.match(channelId, /^custom-[a-f0-9]{8}$/);
+  const removed = await welfare.action({ action: 'remove_channel', id: channelId });
+  assert.equal(removed.customChannels.length, 0);
+  await assert.rejects(welfare.action({ action: 'add_channel', vendor: 'X', url: 'javascript:alert(1)', cycle: 'day', category: 'ai' }), { code: 'INVALID_INPUT' });
+  await assert.rejects(welfare.action({ action: 'remove_channel', id: '../bad' }), { code: 'INVALID_INPUT' });
+});

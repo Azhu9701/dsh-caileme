@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { validCustomChannel } from './custom-channels.js';
 
 const campaign = 'siliconflow-cn-verified:2026-referral-program';
 const faceValueMinor = 1600;
@@ -122,7 +123,7 @@ function validResource(resource, records) {
 }
 
 function validState(state) {
-  if (!hasFields(state, ['monitoring', 'lastScan', 'records', 'resource'], ['lastScanAdded', 'lastScanAddedAt']) ||
+  if (!hasFields(state, ['monitoring', 'lastScan', 'records', 'resource'], ['lastScanAdded', 'lastScanAddedAt', 'customChannels']) ||
       typeof state.monitoring !== 'boolean' || !Array.isArray(state.records) ||
       !state.records.every(validRecord) || new Set(state.records.map(record => record.id)).size !== state.records.length) {
     return false;
@@ -135,6 +136,12 @@ function validState(state) {
     return false;
   }
   if (state.lastScanAddedAt !== undefined && (typeof state.lastScanAddedAt !== 'string' || state.lastScanAddedAt.length > 40)) return false;
+  if (state.customChannels !== undefined &&
+      (!Array.isArray(state.customChannels) || state.customChannels.length > 100 ||
+       !state.customChannels.every(validCustomChannel) ||
+       new Set(state.customChannels.map(channel => channel.id)).size !== state.customChannels.length)) {
+    return false;
+  }
   return (lastScan === null || (hasFields(lastScan, ['observedAt', 'sources', 'opportunities'], ['scope']) &&
     typeof lastScan.observedAt === 'string' && Array.isArray(lastScan.sources) && Array.isArray(lastScan.opportunities))) &&
     validResource(resource, state.records);

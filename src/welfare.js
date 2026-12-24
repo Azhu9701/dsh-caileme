@@ -1,6 +1,8 @@
 import { applyClaimAction, isClaimAction, requireRecord, summarizeLedger, validProviderId } from './ledger.js';
 import { buildBackup, mergeBackup, readBackup } from './backup.js';
 import { usesFor } from './use-map.js';
+import { buildCustomChannel, isCustomChannelId } from './custom-channels.js';
+import { randomBytes } from 'node:crypto';
 
 const daily = 24 * 60 * 60_000;
 const retryDelay = 60 * 60_000;
@@ -194,6 +196,20 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
           if (bound) requireCreditedRecord(state, recordId);
           if (check !== latestCatalogCheck) return state;
           return { ...state, resource };
+        });
+      } else if (action === 'add_channel') {
+        if (!Array.isArray(input?.vendor) && typeof input?.vendor !== 'string') fail('INVALID_INPUT');
+        const channel = buildCustomChannel(input, { id: `custom-${randomBytes(4).toString('hex')}`, now });
+        await ledger.update(state => {
+          const current = Array.isArray(state.customChannels) ? state.customChannels : [];
+          if (current.length >= 100) fail('INVALID_INPUT');
+          return { ...state, customChannels: [...current, channel] };
+        });
+      } else if (action === 'remove_channel') {
+        if (!isCustomChannelId(input?.id)) fail('INVALID_INPUT');
+        await ledger.update(state => {
+          const current = Array.isArray(state.customChannels) ? state.customChannels : [];
+          return { ...state, customChannels: current.filter(channel => channel.id !== input.id) };
         });
       } else if (action === 'mark_claimed' || action === 'unmark_claimed') {
         if (!claims) fail('INVALID_INPUT');

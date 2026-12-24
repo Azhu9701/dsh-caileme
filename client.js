@@ -3,6 +3,42 @@ window.__ModuleLoader__.load({
   factory(require) {
     const { createElement: h, useEffect, useRef, useState, useSyncExternalStore } = require('react');
     const panelId = 'caileme';
+    // 侧栏入口角标：用 data 属性 + CSS 伪元素画数字，不往宿主 React 节点里插子节点。
+    let sidebarCount = 0;
+    let sidebarObserver = null;
+    function sidebarStyle() {
+      if (document.getElementById('cm-side-style')) return;
+      const style = document.createElement('style');
+      style.id = 'cm-side-style';
+      style.textContent = '[data-cm-badge]{position:relative;}[data-cm-badge]::after{content:attr(data-cm-badge);position:absolute;top:5px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:700;pointer-events:none;box-sizing:border-box;}';
+      document.head.appendChild(style);
+    }
+    function paintSidebar() {
+      if (!document.body) return;
+      sidebarStyle();
+      const holders = [...document.querySelectorAll('[data-cm-badge]')];
+      if (!sidebarCount) { holders.forEach(el => el.removeAttribute('data-cm-badge')); return; }
+      const target = [...document.querySelectorAll('button, a, [role="button"]')]
+        .find(el => !el.closest('.caileme-panel') && /^(采了么|CaiLeMe)\s*$/.test((el.textContent || '').trim()));
+      holders.forEach(el => { if (el !== target) el.removeAttribute('data-cm-badge'); });
+      if (!target) return;
+      target.setAttribute('data-cm-badge', String(sidebarCount));
+      const zhUi = /^zh/i.test(document.documentElement.lang || window.navigator.language || '');
+      target.title = zhUi ? `今日还有 ${sidebarCount} 家每日类没领` : `${sidebarCount} daily offers still open`;
+    }
+    function setSidebarBadge(count) {
+      sidebarCount = Math.max(0, Number(count) || 0);
+      paintSidebar();
+      if (!sidebarObserver && typeof MutationObserver === 'function') {
+        let timer = null;
+        sidebarObserver = new MutationObserver(() => {
+          if (timer) return;
+          timer = window.setTimeout(() => { timer = null; paintSidebar(); }, 400);
+        });
+        sidebarObserver.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+
     // UI 偏好：只记用户自己选的页签/筛选/排序；存不了就只在本轮生效。
     const PREF_KEY = 'cailemePrefsV1';
     function loadPrefs() {
@@ -125,7 +161,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
-      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', frequent: '⭐ 常用', useWhere: '用在哪', ledgerTitle: '今日账本', ledgerClaimedToday: '今日已领', ledgerDailyLeft: '每日类还没领', ledgerExpiring: '7 天内到期', ledgerFace: '已记券面额', ledgerGoToday: '去今日领取 →', useInstall: '安装方式', frequentBadge: '常领', quickPlaceholder: '跳到页签或渠道…', quickEmpty: '没有匹配项', quickTabs: '页签', quickChannels: '渠道', quickHint: '⌘K 直达', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
+      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', frequent: '⭐ 常用', useWhere: '用在哪', ledgerTitle: '今日账本', ledgerClaimedToday: '今日已领', ledgerDailyLeft: '每日类还没领', ledgerExpiring: '7 天内到期', ledgerFace: '已记券面额', ledgerGoToday: '去今日领取 →', expiringBadge: '⏰ 7 天内到期', heroExpiring: '这张硅基流动券将在', assetsTab: '资产', assetsTitle: '我的羊毛资产', assetsFace: '已记券面额', assetsRemaining: '剩余可用', assetsUsed: '已用掉', assetsExpiring7: '7 天内到期', assetsEmpty: '还没有已到账的券。去「今日领取」领完后记一笔，这里就会出现你的羊毛账本。', assetsDaysLeft: '天后到期', assetsToday: '今天到期', assetsExpired: '已过期', assetsAccount: '账号', assetsGo: '去今日领取 →', customAdd: '＋ 自定义渠道', customTitle: '添加自定义渠道', customName: '名称（比如：某羊毛站）', customUrl: '链接（https://…）', customNote: '备注（可选，写送什么）', customSave: '保存', customCancel: '取消', customRemove: '删除', customHint: '列表里没有的羊毛站，自己加一条进台账：只做记录、提醒和资产统计，不替你领。', useInstall: '安装方式', frequentBadge: '常领', quickPlaceholder: '跳到页签或渠道…', quickEmpty: '没有匹配项', quickTabs: '页签', quickChannels: '渠道', quickHint: '⌘K 直达', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', outdated: '有新版本', newChannels: '较上次新增', newChannelsSuffix: '个可领渠道', onlyNew: '只看新增', notThisTime: '本次不再提醒', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -179,7 +215,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
-      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', frequent: '⭐ Frequent', useWhere: 'Use it in', ledgerTitle: 'Today', ledgerClaimedToday: 'claimed today', ledgerDailyLeft: 'daily still open', ledgerExpiring: 'expiring in 7 days', ledgerFace: 'recorded face value', ledgerGoToday: 'Open today →', useInstall: 'Install via', frequentBadge: 'frequent', quickPlaceholder: 'Jump to a tab or channel…', quickEmpty: 'No match', quickTabs: 'Tabs', quickChannels: 'Channels', quickHint: '⌘K to jump', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
+      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', frequent: '⭐ Frequent', useWhere: 'Use it in', ledgerTitle: 'Today', ledgerClaimedToday: 'claimed today', ledgerDailyLeft: 'daily still open', ledgerExpiring: 'expiring in 7 days', ledgerFace: 'recorded face value', ledgerGoToday: 'Open today →', expiringBadge: '⏰ expires ≤7d', heroExpiring: 'SiliconFlow voucher expires on', assetsTab: 'Assets', assetsTitle: 'My welfare assets', assetsFace: 'Recorded face value', assetsRemaining: 'Remaining', assetsUsed: 'Used', assetsExpiring7: 'Expiring ≤7d', assetsEmpty: 'No credited vouchers yet. Claim one in Today and record it here.', assetsDaysLeft: 'days left', assetsToday: 'due today', assetsExpired: 'expired', assetsAccount: 'Account', assetsGo: 'Open today →', customAdd: '＋ Custom channel', customTitle: 'Add custom channel', customName: 'Name', customUrl: 'URL (https://…)', customNote: 'Note (optional)', customSave: 'Save', customCancel: 'Cancel', customRemove: 'Delete', customHint: 'Add a welfare site that is not in the list. Records, reminders and asset stats only; never claims for you.', useInstall: 'Install via', frequentBadge: 'frequent', quickPlaceholder: 'Jump to a tab or channel…', quickEmpty: 'No match', quickTabs: 'Tabs', quickChannels: 'Channels', quickHint: '⌘K to jump', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', outdated: 'New version', newChannels: 'Since last scan', newChannelsSuffix: 'new claimable channels', onlyNew: 'Show new only', notThisTime: 'Not this time', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -350,6 +386,15 @@ window.__ModuleLoader__.load({
       .caileme-panel .cm-alert {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;padding:8px 12px;border-radius:10px;color:#8a3a00;background:color-mix(in srgb,#8a3a00 9%,var(--cm-paper));}
       body[data-ds-dark-theme] .caileme-panel .cm-alert {color:#ffc08a;background:color-mix(in srgb,#ffc08a 12%,var(--cm-paper));}
       .caileme-panel .cm-ease {font-size:12px;color:var(--dsw-alias-label-secondary);border:1px solid var(--dsw-alias-border-l2);padding:0 6px;border-radius:6px;}
+      .caileme-panel .cm-asset-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+      .caileme-panel .cm-asset-stat {display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--cm-paper);border:1px solid var(--dsw-alias-border-l3);}
+      .caileme-panel .cm-asset-stat strong {font-size:20px;}
+      .caileme-panel .cm-asset-list {display:flex;flex-direction:column;gap:10px;}
+      .caileme-panel .cm-asset-row {display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--cm-paper);border:1px solid var(--dsw-alias-border-l3);}
+      .caileme-panel .cm-asset-bar {height:6px;border-radius:3px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 18%,var(--cm-paper));overflow:hidden;}
+      .caileme-panel .cm-asset-bar span {display:block;height:100%;border-radius:3px;background:var(--cm-green,#0d5c46);}
+      .caileme-panel .cm-offer[data-expiring] {border-color:#e5484d;box-shadow:0 0 0 1px #e5484d inset;}
+      .caileme-panel .cm-expiring {font-size:12px;font-weight:700;color:#c2410c;margin-left:auto;white-space:nowrap;}
       .caileme-panel .cm-ledgerbar {display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;background:var(--cm-paper);border:1px solid var(--dsw-alias-border-l3);font-size:13px;}
       .caileme-panel .cm-ledger-title {font-weight:700;}
       .caileme-panel .cm-ledger-item {color:var(--dsw-alias-label-secondary);}
@@ -521,6 +566,8 @@ window.__ModuleLoader__.load({
     const ledgerUrl = `${site}expensebill`;
     const offerId = 'siliconflow-cn-verified';
     const today = () => new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    // 硅基流动实名券面额固定 ¥16，台账不存这个字段（ledger.js faceValueMinor = 1600）。
+    const VOUCHER_FACE = 160000;
     function expiresOn(issuedOn) {
       const time = Date.parse(issuedOn);
       return /^2026-\d\d-\d\d$/.test(issuedOn) && Number.isFinite(time)
@@ -689,6 +736,9 @@ window.__ModuleLoader__.load({
       const items = scan?.opportunities ?? [];
       const claimableCount = items.filter(item => claimOf(item)).length;
       const verifiedCount = items.filter(item => item.verificationStatus === 'verified').length;
+      const heroRecord = credited ? record : null;
+      const heroSoon = new Date(Date.now() + 8 * 3600_000 + 7 * 86400000).toISOString().slice(0, 10);
+      const heroExpires = heroRecord?.expiresOn && heroRecord.expiresOn >= today() && heroRecord.expiresOn <= heroSoon;
       if (!wizard) {
         return h('section', { className: 'cm-ticket cm-hero-illustrated', 'aria-label': t('title') },
           h(Woolly),
@@ -700,6 +750,7 @@ window.__ModuleLoader__.load({
             h('p', { className: 'cm-muted' },
               `${items.length} ${t('channels')} · ${verifiedCount} ${t('statsVerified')} · ${claimableCount} ${t('statsClaimable')}`),
             h('p', { className: 'cm-small cm-muted' }, t('heroHint')),
+            heroExpires && h('p', { className: 'cm-alert', role: 'status' }, `⏰ ${t('heroExpiring')} ${heroRecord.expiresOn}`),
             h('div', { className: 'cm-line' },
               button(t(scan ? 'rescan' : 'scan'), { className: 'cm-primary', disabled: busy, onClick: () => void run('scan') }),
               button(t('voucherCheck'), { disabled: busy, onClick: () => setWizard(true) }))));
@@ -793,7 +844,7 @@ window.__ModuleLoader__.load({
       (Number(Boolean(claimOf(b))) - Number(Boolean(claimOf(a)))) ||
       (b.catalog?.valueYuan ?? 0) - (a.catalog?.valueYuan ?? 0) || String(a.catalog?.vendor ?? a.id).localeCompare(String(b.catalog?.vendor ?? b.id), 'zh');
 
-    function Offer({ item, t, locale, referrals, frequent = [] }) {
+    function Offer({ item, t, locale, referrals, frequent = [], expiring = false }) {
       const [more, setMore] = useState(false);
       const { id, catalog, allocation } = item;
       const [name, mark, tone] = Object.hasOwn(brands, id) ? brands[id] : [catalog?.vendor || id.replaceAll('-', ' '),
@@ -817,10 +868,11 @@ window.__ModuleLoader__.load({
         }
         if (allocation.bonus) description += ` · ${t('bonusRequests')} ${allocation.bonus}`;
       }
-      return h('article', { className: 'cm-offer', 'aria-label': name, style: { '--tone': `var(--cm-${tone})` }, 'data-ended': ended || undefined, 'data-stale': catalog?.stale || undefined },
+      return h('article', { className: 'cm-offer', 'aria-label': name, style: { '--tone': `var(--cm-${tone})` }, 'data-ended': ended || undefined, 'data-stale': catalog?.stale || undefined, 'data-expiring': expiring || undefined },
         h('div', { className: 'cm-line' },
           h('div', { className: 'cm-brand' }, h('span', { className: 'cm-logo', 'aria-hidden': true }, mark), h('b', null, name),
             h('span', { className: 'cm-badge' }, t(ended ? 'past' : cycle === 'other' ? 'otherCycle' : cycle))),
+          expiring && h('span', { className: 'cm-expiring' }, t('expiringBadge')),
           verified ? h('a', { className: 'cm-verified', href: trustedUrl(item.officialUrl)?.href, rel: 'noopener noreferrer', target: '_blank' }, `✓ ${t(allocation ? 'quotaChecked' : 'rule')} ↗`)
             : link(item.evidenceUrls?.[1] ?? item.evidenceUrls?.[0], `${t('source')} ↗`)),
         h('p', { className: 'cm-benefit' }, benefitText(description)),
@@ -849,7 +901,7 @@ window.__ModuleLoader__.load({
             title: `${t('claimTitle')} · ${trustedUrl(claim)?.hostname ?? ''}` }, `${t('claim')} ↗`)));
     }
 
-    function Radar({ state, locale, t, busy, referrals, prefs, jump, onJump, goToday }) {
+    function Radar({ state, locale, t, busy, run, referrals, prefs, jump, onJump, goToday }) {
       const [filter, setFilter] = useState(prefs.filter ?? 'all');
       const [query, setQuery] = useState('');
       const [claimableOnly, setClaimableOnly] = useState(Boolean(prefs.claimableOnly));
@@ -872,7 +924,12 @@ window.__ModuleLoader__.load({
       useEffect(() => { savePrefs({ filter, claimableOnly, worthyOnly, cat, sortBy }); }, [filter, claimableOnly, worthyOnly, cat, sortBy]);
       const { lastScan: scan, monitoring, nextScanAt, monitorError } = state;
       if (!scan) return null;
-      const items = scan.opportunities.filter(item => item.id !== offerId);
+      const safeHost = url => { try { return new URL(url).hostname; } catch { return ''; } };
+      const customChannels = Array.isArray(state.customChannels) ? state.customChannels : [];
+      const customOffers = customChannels.map(channel => ({ id: channel.id, kind: 'custom', claimUrl: channel.url,
+        evidenceUrls: [channel.url], observedAt: channel.createdAt, verificationStatus: 'unverified', eligibilityStatus: 'unknown',
+        catalog: { vendor: channel.vendor, description: channel.note || `自定义渠道 · ${safeHost(channel.url)}`, cycle: channel.cycle, category: channel.category } }));
+      const items = [...scan.opportunities.filter(item => item.id !== offerId), ...customOffers];
       const claimable = item => claimOf(item) && !(item.catalog?.endsOn && item.catalog.endsOn < today());
       const matching = item => {
         if (!query.trim()) return true;
@@ -887,14 +944,26 @@ window.__ModuleLoader__.load({
       const claimedToday = claims.filter(claim => claim.date === todayStr).length;
       const dailyLeft = items.filter(item => cycleOf(item) === 'day' && claimOf(item) && !claims.some(claim => claim.id === item.id && claim.date === todayStr)).length;
       const soon = new Date(Date.now() + 8 * 3600_000 + 7 * 86400000).toISOString().slice(0, 10);
-      const expiring = (state.records ?? []).filter(record => record.status === 'credited' && record.expiresOn && record.expiresOn >= todayStr && record.expiresOn <= soon).length;
-      const faceValue = (state.records ?? []).reduce((sum, record) => sum + (record.status === 'credited' ? Number(record.faceValueTenThousandths) || 0 : 0), 0);
+      const expiringRecords = (state.records ?? []).filter(record => record.status === 'credited' && record.expiresOn && record.expiresOn >= todayStr && record.expiresOn <= soon);
+      const expiring = expiringRecords.length;
+      const expiringIds = new Set(expiringRecords.map(record => record.id));
+      useEffect(() => { setSidebarBadge(dailyLeft); }, [dailyLeft]);
+      const faceValue = (state.records ?? []).reduce((sum, record) => sum + (record.status === 'credited' ? VOUCHER_FACE : 0), 0);
       const faceText = faceValue > 0 ? `¥${(faceValue / 10000).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US', { maximumFractionDigits: 2 })}` : '—';
       const frequent = claims.slice()
         .sort((a, b) => (Number(b.count) || 1) - (Number(a.count) || 1) || String(b.at ?? '').localeCompare(String(a.at ?? '')))
         .slice(0, 5).map(claim => claim.id);
       const frequentCount = items.filter(item => frequent.includes(item.id)).length;
       const [freqOnly, setFreqOnly] = useState(false);
+      const [customOpen, setCustomOpen] = useState(false);
+      const [customDraft, setCustomDraft] = useState({ vendor: '', url: '', cycle: 'month', category: 'ai', note: '' });
+      async function submitCustom() {
+        if (!customDraft.vendor.trim() || !/^https?:\/\//.test(customDraft.url.trim())) return;
+        if (await run('add_channel', customDraft)) {
+          setCustomOpen(false);
+          setCustomDraft(current => ({ ...current, vendor: '', url: '', note: '' }));
+        }
+      }
       const added = Array.isArray(state.added) ? state.added : [];
       const showAdded = added.length > 0 && Boolean(state.addedAt) && state.addedAt !== seenAdded;
       function dismissAdded() {
@@ -929,6 +998,25 @@ window.__ModuleLoader__.load({
             h('circle', { cx: 11, cy: 11, r: 7 }), h('path', { d: 'm20 20-4-4' })),
             h('input', { value: query, placeholder: t('searchOffers'), 'aria-label': t('searchOffers'), spellCheck: false,
               onChange: event => { setQuery(event.target.value); setFilter('all'); } }))),
+        customOpen && h('form', { className: 'cm-card cm-stack', onSubmit: event => { event.preventDefault(); void submitCustom(); } },
+          h('p', { className: 'cm-muted' }, t('customHint')),
+          h('input', { value: customDraft.vendor, placeholder: t('customName'), required: true, onChange: event => setCustomDraft(current => ({ ...current, vendor: event.target.value })) }),
+          h('input', { value: customDraft.url, placeholder: t('customUrl'), required: true, type: 'url', onChange: event => setCustomDraft(current => ({ ...current, url: event.target.value })) }),
+          h('div', { className: 'cm-line' },
+            h('select', { value: customDraft.cycle, 'aria-label': t('dailyPending') || '周期', onChange: event => setCustomDraft(current => ({ ...current, cycle: event.target.value })) },
+              ['day', 'month', 'new', 'limited', 'other'].map(key => h('option', { value: key, key }, t(key === 'other' ? 'otherCycle' : key)))),
+            h('select', { value: customDraft.category, 'aria-label': t('catFilter'), onChange: event => setCustomDraft(current => ({ ...current, category: event.target.value })) },
+              ['ai', 'cloud', 'gpu', 'relay'].map(key => h('option', { value: key, key }, t(key === 'ai' ? 'catAi' : key === 'cloud' ? 'catCloud' : key === 'gpu' ? 'catGpu' : 'catRelay')))),
+            h('input', { value: customDraft.note, placeholder: t('customNote'), onChange: event => setCustomDraft(current => ({ ...current, note: event.target.value })) })),
+          h('div', { className: 'cm-line' },
+            button(t('customSave'), { className: 'cm-primary', type: 'submit', disabled: busy }),
+            button(t('customCancel'), { className: 'cm-plain cm-small', type: 'button', onClick: () => setCustomOpen(false) })),
+          customChannels.map(channel => h('div', { className: 'cm-line cm-between', key: channel.id },
+            h('span', null, channel.vendor, h('span', { className: 'cm-hint' }, ` ${safeHost(channel.url)}`)),
+            button(t('customRemove'), { className: 'cm-plain cm-small', disabled: busy, onClick: () => void run('remove_channel', { id: channel.id }) })))),
+        h('div', { className: 'cm-line cm-between' },
+          h('span', { className: 'cm-hint' }, t('customHint')),
+          button(t('customAdd'), { className: 'cm-plain cm-small', 'aria-expanded': customOpen, onClick: () => setCustomOpen(!customOpen) })),
         h('div', { className: 'cm-picks', role: 'group', 'aria-label': t('catFilter') },
           catKeys.filter(key => catCounts[key] > 0).map(key =>
             button([t(key === 'all' ? 'catAll' : key === 'ai' ? 'catAi' : key === 'cloud' ? 'catCloud' : key === 'gpu' ? 'catGpu' : 'catRelay'),
@@ -950,9 +1038,9 @@ window.__ModuleLoader__.load({
             claimableCount > 0 && button(`${t('claimableOnly')} ${claimableCount}`, {
               className: 'cm-plain cm-small', 'aria-pressed': claimableOnly, disabled: busy, onClick: () => setClaimableOnly(!claimableOnly) }))),
         h('div', { className: 'cm-shelf' },
-          ...(active?.items ?? []).slice().sort(sortBy === 'worth'
-            ? (a, b) => (Number(Boolean(a.catalog?.stale)) - Number(Boolean(b.catalog?.stale))) || worthOf(b) - worthOf(a) || orderOffers(a, b)
-            : orderOffers).map(item => h(Offer, { key: item.id, item, locale, t, referrals, frequent })),
+          ...(active?.items ?? []).slice().sort((a, b) => (Number(expiringIds.has(b.id)) - Number(expiringIds.has(a.id))) || (sortBy === 'worth'
+            ? (Number(Boolean(a.catalog?.stale)) - Number(Boolean(b.catalog?.stale))) || worthOf(b) - worthOf(a) || orderOffers(a, b)
+            : orderOffers(a, b))).map(item => h(Offer, { key: item.id, item, locale, t, referrals, frequent, expiring: expiringIds.has(item.id) })),
           !active?.items.length && h('p', { className: 'cm-muted' }, t('noMatch'))),
         down && h('div', { className: 'cm-alert', role: 'status' },
           `${t('allSourcesDown')} ${dateTime(scan.observedAt, locale, t('unknown'))}`,
@@ -1019,6 +1107,44 @@ window.__ModuleLoader__.load({
           } }),
         ) : h('div', null, button(t('revoke'), { ref: revokeRef, disabled: busy, onClick: () => setConfirm(true) }))),
       );
+    }
+
+    function Assets({ state, t, locale, go }) {
+      const fmt = value => value == null ? '—' : `¥${(Number(value) / 10000).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US', { maximumFractionDigits: 2 })}`;
+      const todayStr = today();
+      const soon = new Date(Date.now() + 8 * 3600_000 + 7 * 86400000).toISOString().slice(0, 10);
+      const credited = (state.records ?? []).filter(record => record.status === 'credited');
+      const remainingOf = record => Number(record.remainingTenThousandths ?? VOUCHER_FACE) || 0;
+      const face = credited.length * VOUCHER_FACE;
+      const remaining = credited.reduce((sum, record) => sum + remainingOf(record), 0);
+      const used = face - remaining;
+      const expiring = credited.filter(record => record.expiresOn && record.expiresOn >= todayStr && record.expiresOn <= soon);
+      const expiringValue = expiring.reduce((sum, record) => sum + remainingOf(record), 0);
+      const sorted = credited.slice().sort((a, b) => String(a.expiresOn ?? '9999-12-31').localeCompare(String(b.expiresOn ?? '9999-12-31')));
+      const daysLeft = date => Math.ceil((Date.parse(`${date}T00:00:00+08:00`) - Date.parse(`${todayStr}T00:00:00+08:00`)) / 86400000);
+      const stat = (label, value, tone) => h('div', { className: `cm-asset-stat${tone ? ` ${tone}` : ''}` }, h('span', { className: 'cm-hint' }, label), h('strong', null, value));
+      return h('section', { className: 'cm-stack', 'aria-label': t('assetsTitle') },
+        h('div', { className: 'cm-line cm-between' }, h('h2', null, t('assetsTitle')),
+          button(t('assetsGo'), { className: 'cm-plain cm-small', onClick: () => go?.('today') })),
+        credited.length === 0 && h('p', { className: 'cm-muted' }, t('assetsEmpty')),
+        credited.length > 0 && h('div', { className: 'cm-asset-stats' },
+          stat(t('assetsFace'), fmt(face)), stat(t('assetsRemaining'), fmt(remaining)), stat(t('assetsUsed'), fmt(used)),
+          stat(t('assetsExpiring7'), `${expiring.length} · ${fmt(expiringValue)}`, expiring.length ? 'cm-ledger-warn' : '')),
+        credited.length > 0 && h('div', { className: 'cm-asset-list' }, sorted.map(record => {
+          const left = record.expiresOn ? daysLeft(record.expiresOn) : null;
+          const ratio = Math.max(0, Math.min(100, Math.round((remainingOf(record) / VOUCHER_FACE) * 100)));
+          const warn = left !== null && left >= 0 && left <= 7;
+          return h('div', { className: `cm-asset-row${warn ? ' cm-ledger-warn' : ''}`, key: record.id },
+            h('div', { className: 'cm-line cm-between' },
+              h('b', null, record.providerId === 'siliconflow' ? '硅基流动券' : record.providerId ?? record.id.slice(0, 8)),
+              h('span', { className: 'cm-hint' }, `${t('assetsAccount')} ${record.accountAlias}`)),
+            h('div', { className: 'cm-asset-bar', 'aria-hidden': true }, h('span', { style: { width: `${ratio}%` } })),
+            h('div', { className: 'cm-line cm-between cm-small' },
+              h('span', null, `${fmt(remainingOf(record))} / ${fmt(VOUCHER_FACE)}`),
+              h('span', null, record.expiresOn
+                ? (left < 0 ? `${t('assetsExpired')} ${record.expiresOn}` : `${record.expiresOn} · ${left === 0 ? t('assetsToday') : `${left} ${t('assetsDaysLeft')}`}`)
+                : '—')));
+        })));
     }
 
     function Report({ report, t, locale }) {
@@ -1166,7 +1292,7 @@ window.__ModuleLoader__.load({
       function quickEntries(current) {
         const needle = (current?.query ?? '').trim().toLowerCase();
         const tabs = [
-          ['radar', t('radar')], ['today', t('today')], ['records', t('records')],
+          ['radar', t('radar')], ['today', t('today')], ['records', t('records')], ['assets', t('assetsTab')],
           ['referrals', t('referrals')], ['report', t('report')],
         ].filter(([, label]) => !needle || label.toLowerCase().includes(needle))
           .map(([key, label]) => ({ kind: 'tab', key, label }));
@@ -1319,8 +1445,8 @@ window.__ModuleLoader__.load({
               h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title'),
                 h('span', { className: 'cm-version', title: `${t('versionLabel')} ${state?.update?.current ?? ''}` },
                   state?.update ? `v${state.update.current}` : '')),
-              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'claims', 'records', 'referrals', 'report'].map(name =>
-                button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
+              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'claims', 'records', 'assets', 'referrals', 'report'].map(name =>
+                button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name === 'assets' ? 'assetsTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
               h(RelayLink, { t }), h(SupportLinks, { t }),
               h('button', { className: 'cm-plain cm-small cm-kbd', title: t('quickHint'), onClick: () => setQuick({ query: '', index: 0 }),
                 'aria-label': t('quickHint') }, '⌘K'),
@@ -1341,7 +1467,7 @@ window.__ModuleLoader__.load({
           state && h('div', { className: 'cm-stack', 'aria-busy': busy },
             h('div', { hidden: tab !== 'radar' }, h('div', { className: 'cm-stack' },
               h(Guide, { state, t, locale, run, busy, selected, select, viewRecords: () => go('records'), referrals: state.referrals ?? [] }),
-              h(Radar, { state, t, locale, busy, referrals: state.referrals ?? [], prefs, jump, onJump: () => setJump(null), goToday: () => go('today') }))),
+              h(Radar, { state, t, locale, busy, run, referrals: state.referrals ?? [], prefs, jump, onJump: () => setJump(null), goToday: () => go('today') }))),
             tab === 'records' && h('section', { className: 'cm-stack' },
               h('div', { className: 'cm-line cm-between' }, h('h2', null, t('records')), button(t('startOver'), { onClick: () => go('radar') })),
               h('p', { className: 'cm-muted' }, t(state.records.length ? 'planIntro' : 'noHistory')),
@@ -1357,6 +1483,7 @@ window.__ModuleLoader__.load({
                   h('label', { className: 'cm-file' }, t('importBackup'),
                     h('input', { type: 'file', accept: 'application/json,.json', disabled: busy, onChange: event => void importBackup(event) }))))),
             tab === 'claims' && h(Today, { state, t, locale, run, busy, referrals: state.referrals ?? [], go }),
+            tab === 'assets' && h(Assets, { state, t, locale, go }),
             tab === 'referrals' && h(Referrals, { state, t, run, busy }),
             tab === 'report' && h(Report, { report: state.report, t, locale })),
         ),
