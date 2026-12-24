@@ -1,6 +1,6 @@
 {
   "name": "dsh-caileme",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "homepage": "https://github.com/Azhu9701/dsh-caileme",
   "repository": { "type": "git", "url": "git+https://github.com/Azhu9701/dsh-caileme.git" },
   "author": "AIMAN",
@@ -18,5 +18,5 @@
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"] }
   },
-  "scripts": { "test": "node --test", "check": "node --check index.js && node --check client.js && node --check src/welfare.js && node --check src/host-routes.js && node --check src/ledger.js && node --check src/radar.js && node --check src/siliconflow.js && node --check src/magpie.js && node --check src/public-http.js && node --check extensions/caileme/mobile.js && node --check src/claims.js && node --check src/referrals.js && node --check src/updates.js && node --check src/custom-channels.js && node --check src/use-map.js" }
+  "scripts": { "test": "node --test", "check": "node --check index.js && node --check client.js && node --check src/welfare.js && node --check src/host-routes.js && node --check src/ledger.js && node --check src/radar.js && node --check src/siliconflow.js && node --check src/magpie.js && node --check src/public-http.js && node --check extensions/caileme/mobile.js && node --check src/claims.js && node --check src/referrals.js && node --check src/updates.js && node --check src/custom-channels.js && node --check src/use-map.js && node --check src/schedule.js" }
 }
