@@ -161,7 +161,7 @@ window.__ModuleLoader__.load({
       all: '全部', day: '每日', month: '每月', new: '新人', limited: '限时', otherCycle: '其他',
       filter: '按福利周期筛选', ends: '截止', past: '已截止', models: '展开模型', less: '收起模型', detailsMissing: '额度详情暂缺，查看来源核实。',
       searchOffers: '搜平台、模型或关键词', claimableOnly: '只看可领取', claim: '去领取', claimHint: '在官方页面领取，回来可继续核对',
-      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', frequent: '⭐ 常用', useWhere: '用在哪', ledgerTitle: '今日账本', ledgerClaimedToday: '今日已领', ledgerDailyLeft: '每日类还没领', ledgerExpiring: '7 天内到期', ledgerFace: '已记券面额', ledgerGoToday: '去今日领取 →', expiringBadge: '⏰ 7 天内到期', heroExpiring: '这张硅基流动券将在', assetsTab: '资产', assetsTitle: '我的羊毛资产', assetsFace: '已记券面额', assetsRemaining: '剩余可用', assetsUsed: '已用掉', assetsExpiring7: '7 天内到期', assetsEmpty: '还没有已到账的券。去「今日领取」领完后记一笔，这里就会出现你的羊毛账本。', assetsDaysLeft: '天后到期', assetsToday: '今天到期', assetsExpired: '已过期', assetsAccount: '账号', assetsGo: '去今日领取 →', nextClaimTitle: '领取节奏 · 下次可领时间', nextClaimToday: '今天可领', nextClaimTomorrow: '明天', nextClaimOnce: '一次性 · 已领', nextClaimByRule: '以渠道规则为准', nextClaimPrefix: '下次可领：', nextClaimEmpty: '打卡领过的渠道，会在这里告诉你下次什么时候能再领。', dailyResetTomorrow: '每日类已领完，明天 00:00 重置', customAdd: '＋ 自定义渠道', customTitle: '添加自定义渠道', customName: '名称（比如：某羊毛站）', customUrl: '链接（https://…）', customNote: '备注（可选，写送什么）', customSave: '保存', customCancel: '取消', customRemove: '删除', customHint: '列表里没有的羊毛站，自己加一条进台账：只做记录、提醒和资产统计，不替你领。', useInstall: '安装方式', frequentBadge: '常领', quickPlaceholder: '跳到页签或渠道…', quickEmpty: '没有匹配项', quickTabs: '页签', quickChannels: '渠道', quickHint: '⌘K 直达', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
+      worth: '按性价比', worthOn: '性价比 ✓', worthy: '🔥 高性价比', worthyTop: '最值一档：约估值 ≥ 20 且门槛低', easeEasy: '免注册', easeEmail: '邮箱注册', easePhone: '需手机号', easeCard: '需绑卡', worthHint: '性价比 = 约估值 ÷ 门槛', catAll: '全部类型', catAi: '模型额度', catCloud: '云服务', catGpu: '算力', catRelay: '中转站', catFilter: '按羊毛类型筛选', backup: '备份与迁移', backupHint: '导出台账、领取打卡和邀请码为一个 JSON 文件；导入只合并不删除，坏条目会跳过。', exportBackup: '导出备份', importBackup: '导入备份', exported: '备份已导出。', frequent: '⭐ 常用', useWhere: '用在哪', ledgerTitle: '今日账本', ledgerClaimedToday: '今日已领', ledgerDailyLeft: '每日类还没领', ledgerExpiring: '7 天内到期', ledgerFace: '已记券面额', ledgerGoToday: '去今日领取 →', expiringBadge: '⏰ 7 天内到期', heroExpiring: '这张硅基流动券将在', assetsTab: '资产', assetsTitle: '我的羊毛资产', assetsFace: '已记券面额', assetsRemaining: '剩余可用', assetsUsed: '已用掉', assetsExpiring7: '7 天内到期', assetsEmpty: '还没有已到账的券。去「今日领取」领完后记一笔，这里就会出现你的羊毛账本。', assetsDaysLeft: '天后到期', assetsToday: '今天到期', assetsExpired: '已过期', assetsAccount: '账号', assetsGo: '去今日领取 →', nextClaimTitle: '领取节奏 · 下次可领时间', nextClaimToday: '今天可领', nextClaimTomorrow: '明天', nextClaimOnce: '一次性 · 已领', nextClaimByRule: '以渠道规则为准', nextClaimPrefix: '下次可领：', nextClaimEmpty: '打卡领过的渠道，会在这里告诉你下次什么时候能再领。', dailyResetTomorrow: '每日类已领完，明天 00:00 重置', todoTab: '今日待领', todoTitle: '今日待领', todoStatLeft: '今天可领', todoStatDone: '今日已领', todoStatDaily: '每日还剩', todoResetNote: '每日类每天 00:00（北京时间）重置；点「领到了」记一笔后自动消失。', todoAllDone: '🎉 今天能领的都领完了，明天再来。', todoDoneDetails: '今天已领', todoDoneNext: '下次可领', todoWizard: '去逐个过一遍 →', todoEmpty: '没有可领的渠道——先去「福利雷达」重新扫描。', customAdd: '＋ 自定义渠道', customTitle: '添加自定义渠道', customName: '名称（比如：某羊毛站）', customUrl: '链接（https://…）', customNote: '备注（可选，写送什么）', customSave: '保存', customCancel: '取消', customRemove: '删除', customHint: '列表里没有的羊毛站，自己加一条进台账：只做记录、提醒和资产统计，不替你领。', useInstall: '安装方式', frequentBadge: '常领', quickPlaceholder: '跳到页签或渠道…', quickEmpty: '没有匹配项', quickTabs: '页签', quickChannels: '渠道', quickHint: '⌘K 直达', imported: '备份已合并。', INVALID_BACKUP: '这个文件不是采了么的备份。', UNSUPPORTED_BACKUP_SCHEMA: '备份版本太新，请先升级插件。',
       channels: '个渠道', value: '约 ¥', verifiedOn: '目录核实', noMatch: '没有符合条件的渠道，换个关键词试试。',
       stale: '核验已久', aging: '待复核', translatedFrom: '原文',
       heroTitle: '今天的羊毛都在这了', outdated: '有新版本', newChannels: '较上次新增', newChannelsSuffix: '个可领渠道', onlyNew: '只看新增', notThisTime: '本次不再提醒', timeout: '请求超时，请稍后重试。', upToDate: '已是最新', notChecked: '未检查更新', versionLabel: '版本', allSourcesDown: '所有来源暂时不可用，显示的是上次结果。', retryNow: '立即重试', outdatedHint: '点此查看更新方式（插件 → 插件管理 → 检查更新）', voucherCheck: '券到账核对', backToRadar: '返回福利雷达',
@@ -215,7 +215,7 @@ window.__ModuleLoader__.load({
       all: 'All', day: 'Daily', month: 'Monthly', new: 'New users', limited: 'Limited', otherCycle: 'Other',
       filter: 'Filter by offer cycle', ends: 'Ends', past: 'Ended', models: 'Show models', less: 'Show fewer models', detailsMissing: 'Details unavailable. Check the source.',
       searchOffers: 'Search vendors, models or terms', claimableOnly: 'Claimable only', claim: 'Claim', claimHint: 'Claim on the official site, then come back to verify.',
-      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', frequent: '⭐ Frequent', useWhere: 'Use it in', ledgerTitle: 'Today', ledgerClaimedToday: 'claimed today', ledgerDailyLeft: 'daily still open', ledgerExpiring: 'expiring in 7 days', ledgerFace: 'recorded face value', ledgerGoToday: 'Open today →', expiringBadge: '⏰ expires ≤7d', heroExpiring: 'SiliconFlow voucher expires on', assetsTab: 'Assets', assetsTitle: 'My welfare assets', assetsFace: 'Recorded face value', assetsRemaining: 'Remaining', assetsUsed: 'Used', assetsExpiring7: 'Expiring ≤7d', assetsEmpty: 'No credited vouchers yet. Claim one in Today and record it here.', assetsDaysLeft: 'days left', assetsToday: 'due today', assetsExpired: 'expired', assetsAccount: 'Account', assetsGo: 'Open today →', nextClaimTitle: 'Claim rhythm · next claimable', nextClaimToday: 'available today', nextClaimTomorrow: 'tomorrow', nextClaimOnce: 'one-off · claimed', nextClaimByRule: 'per channel rules', nextClaimPrefix: 'Next: ', nextClaimEmpty: 'Channels you marked will show when you can claim again.', dailyResetTomorrow: 'daily ones done — resets 00:00 tomorrow', customAdd: '＋ Custom channel', customTitle: 'Add custom channel', customName: 'Name', customUrl: 'URL (https://…)', customNote: 'Note (optional)', customSave: 'Save', customCancel: 'Cancel', customRemove: 'Delete', customHint: 'Add a welfare site that is not in the list. Records, reminders and asset stats only; never claims for you.', useInstall: 'Install via', frequentBadge: 'frequent', quickPlaceholder: 'Jump to a tab or channel…', quickEmpty: 'No match', quickTabs: 'Tabs', quickChannels: 'Channels', quickHint: '⌘K to jump', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
+      worth: 'Best value', worthOn: 'Best value ✓', worthy: '🔥 Top value', worthyTop: 'Top tier: est. value ≥ 20 at low effort', easeEasy: 'No signup', easeEmail: 'Email signup', easePhone: 'Phone needed', easeCard: 'Card needed', worthHint: 'value score = est. value ÷ signup effort', catAll: 'All types', catAi: 'Model credits', catCloud: 'Cloud', catGpu: 'GPU', catRelay: 'Relay', catFilter: 'Filter by type', backup: 'Backup & migration', backupHint: 'Export records, claim marks and invite codes as one JSON file. Import merges without deleting; invalid rows are skipped.', exportBackup: 'Export backup', importBackup: 'Import backup', exported: 'Backup exported.', frequent: '⭐ Frequent', useWhere: 'Use it in', ledgerTitle: 'Today', ledgerClaimedToday: 'claimed today', ledgerDailyLeft: 'daily still open', ledgerExpiring: 'expiring in 7 days', ledgerFace: 'recorded face value', ledgerGoToday: 'Open today →', expiringBadge: '⏰ expires ≤7d', heroExpiring: 'SiliconFlow voucher expires on', assetsTab: 'Assets', assetsTitle: 'My welfare assets', assetsFace: 'Recorded face value', assetsRemaining: 'Remaining', assetsUsed: 'Used', assetsExpiring7: 'Expiring ≤7d', assetsEmpty: 'No credited vouchers yet. Claim one in Today and record it here.', assetsDaysLeft: 'days left', assetsToday: 'due today', assetsExpired: 'expired', assetsAccount: 'Account', assetsGo: 'Open today →', nextClaimTitle: 'Claim rhythm · next claimable', nextClaimToday: 'available today', nextClaimTomorrow: 'tomorrow', nextClaimOnce: 'one-off · claimed', nextClaimByRule: 'per channel rules', nextClaimPrefix: 'Next: ', nextClaimEmpty: 'Channels you marked will show when you can claim again.', dailyResetTomorrow: 'daily ones done — resets 00:00 tomorrow', todoTab: 'Today todo', todoTitle: 'To claim today', todoStatLeft: 'claimable today', todoStatDone: 'claimed today', todoStatDaily: 'daily left', todoResetNote: 'Daily ones reset at 00:00 Beijing time. Press “claimed” to record it and it disappears from the list.', todoAllDone: '🎉 Everything claimable today is done. See you tomorrow.', todoDoneDetails: 'Claimed today', todoDoneNext: 'next', todoWizard: 'Open the guided walkthrough →', todoEmpty: 'Nothing claimable — rescan from the radar first.', customAdd: '＋ Custom channel', customTitle: 'Add custom channel', customName: 'Name', customUrl: 'URL (https://…)', customNote: 'Note (optional)', customSave: 'Save', customCancel: 'Cancel', customRemove: 'Delete', customHint: 'Add a welfare site that is not in the list. Records, reminders and asset stats only; never claims for you.', useInstall: 'Install via', frequentBadge: 'frequent', quickPlaceholder: 'Jump to a tab or channel…', quickEmpty: 'No match', quickTabs: 'Tabs', quickChannels: 'Channels', quickHint: '⌘K to jump', imported: 'Backup merged.', INVALID_BACKUP: 'This is not a CaiLeMe backup file.', UNSUPPORTED_BACKUP_SCHEMA: 'This backup is newer than the plugin; update first.',
       channels: 'offers', value: '~¥', verifiedOn: 'Catalog checked', noMatch: 'Nothing matches. Try another keyword.',
       stale: 'Verification old', aging: 'Recheck due', translatedFrom: 'Original',
       heroTitle: 'Everything free today, in one place', outdated: 'New version', newChannels: 'Since last scan', newChannelsSuffix: 'new claimable channels', onlyNew: 'Show new only', notThisTime: 'Not this time', timeout: 'The request timed out. Try again shortly.', upToDate: 'up to date', notChecked: 'update not checked', versionLabel: 'version', allSourcesDown: 'All sources are unreachable right now; showing the last result.', retryNow: 'Retry now', outdatedHint: 'See update options (Plugins → Plugin manager → Check updates)', voucherCheck: 'Voucher check', backToRadar: 'Back to radar',
@@ -1224,6 +1224,56 @@ window.__ModuleLoader__.load({
             h('path', { d: 'M12 21C9.7 19.4 2 13.9 2 8.3A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10 3.3C22 13.9 14.3 19.4 12 21Z' })), t('tip')));
     }
 
+    function Todo({ state, t, run, busy, referrals, go }) {
+      const [cycleFilter, setCycleFilter] = useState('all');
+      const claims = state.claims ?? [];
+      const scan = state.lastScan;
+      if (!scan) return null;
+      const day = today();
+      const hostOf = url => { try { return new URL(url).hostname; } catch { return ''; } };
+      const customOffers = (state.customChannels ?? []).map(channel => ({ id: channel.id, kind: 'custom', claimUrl: channel.url,
+        evidenceUrls: [channel.url], observedAt: channel.createdAt, verificationStatus: 'unverified', eligibilityStatus: 'unknown',
+        catalog: { vendor: channel.vendor, description: channel.note || `自定义渠道 · ${hostOf(channel.url)}`, cycle: channel.cycle, category: channel.category } }));
+      const items = [...scan.opportunities, ...customOffers].filter(item => claimOf(item) && !(item.catalog?.endsOn && item.catalog.endsOn < day));
+      const claimFor = id => claims.find(c => c.id === id);
+      const done = item => claimedInPeriod(claimFor(item.id), cycleOf(item), day);
+      const pending = items.filter(item => !done(item));
+      const finished = items.filter(done);
+      const dailyLeft = pending.filter(item => cycleOf(item) === 'day').length;
+      const refOf = id => (referrals ?? []).find(r => r.id === id);
+      const hrefOf = item => { const c = claimOf(item); const r = refOf(item.id); return r ? (refUrl(c, r) || c) : c; };
+      const mark = id => void run('mark_claimed', { id });
+      const bucket = cycle => cycle === 'day' ? 'day' : cycle === 'month' ? 'month' : cycle === 'new' ? 'new' : 'other';
+      const buckets = ['all', 'day', 'month', 'new', 'other'];
+      const counts = Object.fromEntries(buckets.map(key => [key, key === 'all' ? pending.length : pending.filter(item => bucket(cycleOf(item)) === key).length]));
+      const shown = (cycleFilter === 'all' ? pending : pending.filter(item => bucket(cycleOf(item)) === cycleFilter))
+        .slice().sort((a, b) => (claimCycleRank[cycleOf(a)] ?? 4) - (claimCycleRank[cycleOf(b)] ?? 4) || worthOf(b) - worthOf(a));
+      return h('section', { className: 'cm-stack cm-today', 'aria-label': t('todoTitle') },
+        h('div', { className: 'cm-line cm-between' }, h('h2', null, t('todoTitle')),
+          h('span', { className: 'cm-muted' }, `${t('todoStatLeft')} ${pending.length} · ${t('todoStatDone')} ${finished.length} · ${t('todoStatDaily')} ${dailyLeft}`)),
+        items.length === 0 && h('p', { className: 'cm-muted' }, t('todoEmpty')),
+        items.length > 0 && h('div', { className: 'cm-picks', role: 'group' }, buckets.filter(key => key === 'all' || counts[key] > 0).map(key =>
+          button([t(key === 'all' ? 'catAll' : key === 'day' ? 'day' : key === 'month' ? 'month' : key === 'new' ? 'new' : 'otherCycle'), h('span', { key: 'count' }, counts[key])], {
+            key, 'aria-pressed': cycleFilter === key, onClick: () => setCycleFilter(key) }))),
+        items.length > 0 && !pending.length && h('p', { className: 'cm-muted' }, t('todoAllDone')),
+        shown.map(item => h('div', { className: 'cm-offer', key: item.id },
+          h('div', { className: 'cm-line' },
+            h('div', { className: 'cm-brand' }, h('b', null, item.catalog?.vendor || item.id),
+              h('span', { className: 'cm-badge' }, t(cycleOf(item) === 'other' ? 'otherCycle' : cycleOf(item)))),
+            h('a', { className: 'cm-claim', href: hrefOf(item), target: '_blank', rel: 'noopener noreferrer',
+              title: refOf(item.id) ? `${t('refDisclosure')} · ${refOf(item.id).code}` : undefined }, `${t('claim')} ↗`),
+            button(t('claimsMark'), { className: 'cm-plain cm-small', disabled: busy, onClick: () => mark(item.id) })),
+          h('p', { className: 'cm-muted' }, item.catalog?.descriptionZh || item.catalog?.description || t('detailsMissing')))),
+        h('p', { className: 'cm-small cm-muted' }, t('todoResetNote')),
+        h('div', { className: 'cm-line' }, button(t('todoWizard'), { className: 'cm-plain cm-small', onClick: () => go('claims') })),
+        finished.length > 0 && h('details', { className: 'cm-card' },
+          h('summary', null, `${t('todoDoneDetails')} ${finished.length} ${t('channels')}`),
+          finished.map(item => h('div', { className: 'cm-next-row', key: item.id },
+            h('span', { className: 'cm-next-name' }, item.catalog?.vendor || item.id),
+            h('span', { className: 'cm-badge' }, t(cycleOf(item) === 'other' ? 'otherCycle' : cycleOf(item))),
+            h('span', { className: 'cm-next-val' }, `${t('todoDoneNext')} ${nextClaimText(nextClaimInfo(cycleOf(item), claimFor(item.id)?.date), t)}`)))));
+    }
+
     function Today({ state, t, locale, run, busy, referrals, go }) {
       const [focus, setFocus] = useState(-1);
       const claims = state.claims ?? [];
@@ -1336,7 +1386,7 @@ window.__ModuleLoader__.load({
       function quickEntries(current) {
         const needle = (current?.query ?? '').trim().toLowerCase();
         const tabs = [
-          ['radar', t('radar')], ['today', t('today')], ['records', t('records')], ['assets', t('assetsTab')],
+          ['radar', t('radar')], ['todo', t('todoTab')], ['today', t('today')], ['records', t('records')], ['assets', t('assetsTab')],
           ['referrals', t('referrals')], ['report', t('report')],
         ].filter(([, label]) => !needle || label.toLowerCase().includes(needle))
           .map(([key, label]) => ({ kind: 'tab', key, label }));
@@ -1489,8 +1539,8 @@ window.__ModuleLoader__.load({
               h('h1', { id: 'cm-page-title', className: 'cm-heading' }, h(Icon), t('title'),
                 h('span', { className: 'cm-version', title: `${t('versionLabel')} ${state?.update?.current ?? ''}` },
                   state?.update ? `v${state.update.current}` : '')),
-              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'claims', 'records', 'assets', 'referrals', 'report'].map(name =>
-                button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name === 'assets' ? 'assetsTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
+              state && h('nav', { className: 'cm-tabs', 'aria-label': t('title') }, ...['radar', 'todo', 'claims', 'records', 'assets', 'referrals', 'report'].map(name =>
+                button(t(name === 'referrals' ? 'refTab' : name === 'claims' ? 'claimsTab' : name === 'assets' ? 'assetsTab' : name === 'todo' ? 'todoTab' : name), { key: name, disabled: busy, 'aria-pressed': tab === name, onClick: () => go(name) }))),
               h(RelayLink, { t }), h(SupportLinks, { t }),
               h('button', { className: 'cm-plain cm-small cm-kbd', title: t('quickHint'), onClick: () => setQuick({ query: '', index: 0 }),
                 'aria-label': t('quickHint') }, '⌘K'),
@@ -1526,6 +1576,7 @@ window.__ModuleLoader__.load({
                   button(t('exportBackup'), { disabled: busy, onClick: () => void exportBackup() }),
                   h('label', { className: 'cm-file' }, t('importBackup'),
                     h('input', { type: 'file', accept: 'application/json,.json', disabled: busy, onChange: event => void importBackup(event) }))))),
+            tab === 'todo' && h(Todo, { state, t, run, busy, referrals: state.referrals ?? [], go }),
             tab === 'claims' && h(Today, { state, t, locale, run, busy, referrals: state.referrals ?? [], go }),
             tab === 'assets' && h(Assets, { state, t, locale, go }),
             tab === 'referrals' && h(Referrals, { state, t, run, busy }),
