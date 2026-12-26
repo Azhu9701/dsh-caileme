@@ -15,7 +15,7 @@ function requireCreditedRecord(state, id) {
   if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
-export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, checkin, updateCheck, version, now = Date.now, clock = globalThis }) {
+export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, checkin, selfCheckin, updateCheck, version, now = Date.now, clock = globalThis }) {
   let active = false;
   let generation = 0;
   let timer;
@@ -33,6 +33,7 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       ...(referrals ? { referrals: await referrals.list() } : {}),
       ...(claims ? { claims: await claims.list() } : {}),
       ...(checkin ? { checkin: await checkin() } : {}),
+      ...(selfCheckin ? { selfCheckin: await selfCheckin.snapshot() } : {}),
       ...(updateCheck ? { update: await updateCheck() } : {}),
       added: Array.isArray(state.lastScanAdded) ? state.lastScanAdded : [],
       ...(state.lastScanAddedAt ? { addedAt: state.lastScanAddedAt } : {}),
@@ -212,6 +213,12 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
           const current = Array.isArray(state.customChannels) ? state.customChannels : [];
           return { ...state, customChannels: current.filter(channel => channel.id !== input.id) };
         });
+      } else if (action === 'checkin_run') {
+        if (!selfCheckin) fail('INVALID_INPUT');
+        await selfCheckin.run({ id: typeof input?.id === 'string' ? input.id : undefined, trigger: 'manual' });
+      } else if (action === 'checkin_pause') {
+        if (!selfCheckin) fail('INVALID_INPUT');
+        await selfCheckin.setPaused({ paused: input?.paused !== false });
       } else if (action === 'mark_claimed' || action === 'unmark_claimed') {
         if (!claims) fail('INVALID_INPUT');
         if (action === 'mark_claimed') await claims.mark(input);

@@ -9,6 +9,7 @@ import { createReferrals } from './src/referrals.js';
 import { createClaims } from './src/claims.js';
 import { createUpdateCheck } from './src/updates.js';
 import { readMagpieCheckin } from './src/checkin.js';
+import { createCheckinEngine } from './src/checkin-engine.js';
 import { createRequire } from 'node:module';
 const pkg = createRequire(import.meta.url)('./package.json');
 import { createWelfare } from './src/welfare.js';
@@ -24,6 +25,9 @@ export function apply(ctx) {
     cacheFile: typeof profileDir === 'string' && isAbsolute(profileDir) ? join(profileDir, 'caileme', 'translations.json') : undefined,
   });
   const radar = createRadar({ translate });
+  const selfCheckin = typeof profileDir === 'string' && isAbsolute(profileDir)
+    ? createCheckinEngine({ file: join(profileDir, 'caileme', 'checkin-self.json'), ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}) })
+    : undefined;
   const welfare = typeof profileDir === 'string' && isAbsolute(profileDir) ? createWelfare({
     ledger: createLedger({ file: join(profileDir, 'caileme', 'state.json') }),
     radar,
@@ -31,11 +35,13 @@ export function apply(ctx) {
     checkResource: checkSiliconFlowMagpie,
     referrals: createReferrals({ file: join(profileDir, 'caileme', 'referrals.json') }),
     claims: createClaims({ file: join(profileDir, 'caileme', 'claims.json') }),
-    checkin: () => readMagpieCheckin(),
+    checkin: () => readMagpieCheckin(process.env.CAILEME_MAGPIE_DIR ? { configDir: process.env.CAILEME_MAGPIE_DIR } : undefined),
+    selfCheckin,
     updateCheck: createUpdateCheck({ current: version }),
     version,
   }) : undefined;
   if (welfare) ctx.effect(() => welfare.start());
+  if (selfCheckin) ctx.effect(() => selfCheckin.start());
   ctx.inject(['webServer'], webCtx => registerWelfareRoutes(webCtx, welfare));
   const tools = [
     {

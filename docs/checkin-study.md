@@ -41,3 +41,11 @@
 
 - 不在采了么里读本机 App 的 Cookies/token，不自动发 claim 请求；
 - 不提供「立即签到」按钮：magpie 桌面版的签到 API 只在它自己的进程/`magpie web` 里，CLI 目前只有 `magpie accounts checkin`（仅 WorkBuddy）；真要做得让用户去 magpie 设置里点，或走 `magpie web` 的带 key 接口。
+
+## 5. 0.10.1：自带签到 + 新用户引导（不再依赖 magpie）
+
+- **自带引擎** `src/checkin-engine.js`：每天 09:00（北京时间）之后对今天还没签上的服务签到一次；失败按 1/2/4/8/16/32 分钟退避、最多 6 次；全局「暂停自动签到」开关；手动「立即签到」只在点击时执行。台账写 `profile/caileme/checkin-self.json`（0600），只有结果（签没签、积分、失败原因、账号序号），没有凭据。
+- **第一个 provider：Trae CN**（移植自 dsh-checkin-all，MIT；原算法 G57651/dsh-dual-checkin，MIT）：只读本机 Trae CN 的 `storage.json`（解密信封）或 CLI 登录，内存里用；先查 `checkin_credits/status`，已签就不领；领完回读 status 确认，回读不到记「结果待确认」并不再重复提交。不写回凭据、不续期。
+- **签到页结构**：先「采了么自带签到」（Trae CN 卡片：是否检测到登录 / 今日状态 / 最近一次 / 立即签到 / 去领取），再「magpie 的签到结果（只读）」（若有）。
+- **新用户空状态**：既没检测到本机登录、也没有 magpie 数据时，直接给两种方式：① 打开 Trae 登录一次 → 回来点「立即签到」→ 以后每天 09:00 自动签；② 或装 magpie 并开启每日签到（附项目链接）。不再只有一句「没找到 magpie」。
+- 实测：本机 Trae CN 检测到 1 个账号，只读 status 返回今日已签、credits=150；隔离宿主点「立即签到」得到「今日已签过」且未发 claim 请求。
