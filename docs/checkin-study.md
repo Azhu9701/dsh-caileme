@@ -74,3 +74,10 @@
 - 签到页新增「扫描本机已登录的 App」卡片：**用户点按钮才跑**（welfare 动作 `checkin_scan`）。结果列出已检测到的 App 与覆盖标注（已内置 / 已有你的 provider / magpie 已覆盖 / 可生成），推荐 magpie（已装显示它覆盖的列表，未装给项目链接）；候选 App 带勾选框，勾选后点「生成所选 provider」（动作 `checkin_generate`）得到一段提示词（含 caileme-checkin-provider 技能名、所选 App、只读探测/先查后领/未经确认不发领取请求的要求），一键复制贴给 DSH 对话里的 AI，由 AI 生成到 `profile/caileme/checkin-providers/<id>.mjs`。
 - 本机扫描结果（已装 magpie）：已内置 Trae CN；magpie 覆盖 Qoder、WorkBuddy、ZCode 等；候选 = 豆包、MiniMax Code。
 - 隔离宿主实测：点扫描 → 结果出现 → 勾豆包 → 生成按钮可用 → 点生成 → 提示词与复制按钮出现；0 页面错误；104 项测试通过（新增 scan/coverage/prompt 用例）。
+
+## 9. 0.11.1：X 羊毛信息源（账号目录 + feed）
+
+- `src/x-sources.js`：收录 23 个 X 羊毛/线报账号——5 个一手核实（fanfankp、BIANHAI123、GeekCatX、0xjackkk、aiwarts，公开搜索里能看到原帖）+ 18 个来自第三方监控清单「AI 羊毛站」（aiyangmaozhan.com/sources，2026-12-23 起暂停自动更新，标「待核对」）。
+- 插件不抓 X（X 内容要登录，插件不碰账号凭据）。Grok Bot 或其它收集器把结果写到 `profile/caileme/x-feed.json`（collectedAt/collector/items，条目标题+摘要+原帖链接），插件只读并校验链接必须是 x.com/twitter.com 的 status 链接、文本截断、最多 60 条。
+- 新增「X 羊毛」页签：最新线索（未核实标记 + 看原帖）、核心信息源、第三方监控清单；空状态提示在对话里让 Grok Bot 收集。新增工具 `caileme_x_sources` 给 AI 读取账号目录和 feed。
+- 隔离宿主实测：页签渲染 2 条 feed 条目、23 个账号链接；107 项测试通过（新增 feed 校验/截断/坏链接丢弃等用例）。

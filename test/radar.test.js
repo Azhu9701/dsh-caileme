@@ -116,7 +116,7 @@ test('bundle registers tools with effect-owned cleanup and renders the result va
     } },
   });
   assert.deepEqual([...tools.keys()], [
-    'caileme_scan', 'caileme_verify_offer', 'caileme_plan', 'caileme_siliconflow_magpie',
+    'caileme_x_sources', 'caileme_scan', 'caileme_verify_offer', 'caileme_plan', 'caileme_siliconflow_magpie',
   ]);
   assert.equal(tools.get('caileme_scan').output.render({}, { ok: true })[0].text, '{"ok":true}');
   disposers.forEach(dispose => dispose());

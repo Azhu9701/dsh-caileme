@@ -11,6 +11,7 @@ import { createUpdateCheck } from './src/updates.js';
 import { readMagpieCheckin } from './src/checkin.js';
 import { createCheckinEngine } from './src/checkin-engine.js';
 import { scanLoggedInApps } from './src/checkin-scan.js';
+import { xSourcesSnapshot } from './src/x-sources.js';
 import { createRequire } from 'node:module';
 const pkg = createRequire(import.meta.url)('./package.json');
 import { createWelfare } from './src/welfare.js';
@@ -39,6 +40,7 @@ export function apply(ctx) {
     claims: createClaims({ file: join(profileDir, 'caileme', 'claims.json') }),
     checkin: () => readMagpieCheckin(process.env.CAILEME_MAGPIE_DIR ? { configDir: process.env.CAILEME_MAGPIE_DIR } : undefined),
     selfCheckin,
+    xSources: () => xSourcesSnapshot(join(profileDir, 'caileme', 'x-feed.json')),
     checkinScan: () => scanLoggedInApps({
       ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}),
       ...(process.env.CAILEME_MAGPIE_DIR ? { magpieDir: process.env.CAILEME_MAGPIE_DIR } : {}),
@@ -51,6 +53,11 @@ export function apply(ctx) {
   if (selfCheckin) ctx.effect(() => selfCheckin.start());
   ctx.inject(['webServer'], webCtx => registerWelfareRoutes(webCtx, welfare));
   const tools = [
+    {
+      name: 'caileme_x_sources',
+      description: 'List curated X (Twitter) deal-source accounts and the locally collected X feed for CaiLeMe (read-only). The feed, when present, comes from Grok Bot or another collector and is unverified leads with original post links.',
+      execute: async () => (typeof profileDir === 'string' && isAbsolute(profileDir) ? xSourcesSnapshot(join(profileDir, 'caileme', 'x-feed.json')) : { accounts: [], feed: { items: [] } }),
+    },
     {
       name: 'caileme_scan',
       description: 'Read public AI offers from Mozhenzhen and check official Cloudflare and SiliconFlow rules when available. Returns source status and unverified candidates. Does not check account eligibility or claim offers.',
