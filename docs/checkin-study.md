@@ -49,3 +49,11 @@
 - **签到页结构**：先「采了么自带签到」（Trae CN 卡片：是否检测到登录 / 今日状态 / 最近一次 / 立即签到 / 去领取），再「magpie 的签到结果（只读）」（若有）。
 - **新用户空状态**：既没检测到本机登录、也没有 magpie 数据时，直接给两种方式：① 打开 Trae 登录一次 → 回来点「立即签到」→ 以后每天 09:00 自动签；② 或装 magpie 并开启每日签到（附项目链接）。不再只有一句「没找到 magpie」。
 - 实测：本机 Trae CN 检测到 1 个账号，只读 status 返回今日已签、credits=150；隔离宿主点「立即签到」得到「今日已签过」且未发 claim 请求。
+
+## 6. 0.10.2：自带签到扩到 3 家（Trae CN、WPS 灵犀、AStudio）
+
+- **WPS 灵犀**（`src/checkin-providers.js`，移植自 checkin-all MIT）：只读本机灵犀 Cookies SQLite 里的 `wps_sid`；`GET /api/public/v1/tasks` 查今天的签到格（`daily_check_in`），今天不可领就记「已签」；可领则 `POST .../claim`，再回读 tasks 确认变成已领才记 `claimed`，回读不到记「结果待确认」并不重复提交。单位「智点」，连续天数取 `extra.consecutive_days`。
+- **AStudio（星火）**：读 `~/.acode/acode/userdata/astron-session.json`；`GET client-popups/pending` 找 `componentType=DAILY_REWARD_DIALOG` 的每日积分弹窗，没有就记「今日已签过（无待领弹窗）」；有则 `POST client-popups/complete {popupId, instanceKey}`，再回读弹窗消失才记 `claimed`。
+- 本机现状：Trae CN 检测到登录（今日已签）；WPS 灵犀、AStudio 本机未安装 → 卡片直接显示「未检测到本机登录」+ 去哪里登录的提示，按钮不可点。
+- 隔离宿主实测：签到页 3 张自带卡 + magpie 结果仍在，0 个页面错误；101 项测试通过（新增灵犀 Cookie 读取与先查后领/回读、AStudio 弹窗领取与回读、未登录不请求等用例）。
+- 还没做进自带引擎的服务：Qoder、MiniMax Code、腾讯 WorkBuddy、华为 CodeArts、百度 DuMate、豆包、ZCode、AtomCode、TeleAgent、小浣熊、OfficeAce、LobsterAI —— 这些目前仍通过只读 magpie 结果展示，后续按同样 shape（detect + checkin）继续补。

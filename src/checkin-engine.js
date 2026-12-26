@@ -14,6 +14,7 @@ import { createCipheriv, createDecipheriv, createHash, randomUUID } from 'node:c
 import { readFile, mkdir, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { createLingxiProvider, createAstudioProvider } from './checkin-providers.js';
 
 const DAY = 86_400_000;
 const OFFSET = 8 * 3_600_000;
@@ -284,7 +285,8 @@ export function createCheckinEngine({ file, now = Date.now, fetch = globalThis.f
   let pending = null;
   let timer = null;
   let running = false;
-  const list = providers ?? [createTraeProvider({ now, fetch, ...(home ? { home } : {}), env })];
+  const common = { now, fetch, ...(home ? { home } : {}), env };
+  const list = providers ?? [createTraeProvider(common), createLingxiProvider(common), createAstudioProvider(common)];
 
   async function load() {
     if (state) return state;
