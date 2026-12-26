@@ -26,7 +26,7 @@ export function apply(ctx) {
   });
   const radar = createRadar({ translate });
   const selfCheckin = typeof profileDir === 'string' && isAbsolute(profileDir)
-    ? createCheckinEngine({ file: join(profileDir, 'caileme', 'checkin-self.json'), ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}) })
+    ? createCheckinEngine({ file: join(profileDir, 'caileme', 'checkin-self.json'), providersDir: join(profileDir, 'caileme', 'checkin-providers'), ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}) })
     : undefined;
   const welfare = typeof profileDir === 'string' && isAbsolute(profileDir) ? createWelfare({
     ledger: createLedger({ file: join(profileDir, 'caileme', 'state.json') }),

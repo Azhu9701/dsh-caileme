@@ -156,3 +156,34 @@ test('shanghaiDay helper sanity', () => {
   assert.equal(shanghaiDay(Date.parse('2026-12-26T16:00:00Z')), '2026-12-27');
   assert.equal(addDaysForTest('2026-12-31', 1), '2027-01-01');
 });
+
+test('engine loads user-level providers from providersDir and ignores bad or duplicate ones', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'caileme-providers-'));
+  try {
+    const providersDir = join(dir, 'providers');
+    await mkdir(providersDir);
+    await writeFile(join(providersDir, 'demo.mjs'), [
+      'export default function create({ now }) {',
+      '  return { id: "demo-wool", name: "Demo 羊毛", unit: "积分", url: "https://demo.example.dev/", hint: "扫描生成",',
+      '    async detect() { return { loggedIn: true, accounts: 1, detail: "ok" }; },',
+      '    async checkin() { return { ok: true, outcome: "claimed", credit: 7, accounts: [{ label: "账号 1", outcome: "claimed", credit: 7 }], message: "账号 1 +7" }; } };',
+      '}',
+    ].join('\n'));
+    await writeFile(join(providersDir, 'broken.mjs'), 'export default function () { throw new Error("boom"); }');
+    await writeFile(join(providersDir, 'duplicate.mjs'), 'export default { id: "trae", name: "dup", async detect() { return { loggedIn: false }; }, async checkin() { return { ok: false, outcome: "failed" }; } };');
+    const clock = () => Date.parse('2026-12-27T02:00:00Z');
+    const engine = createCheckinEngine({ file: join(dir, 'self.json'), now: clock, providersDir });
+    const snap = await engine.snapshot();
+    const ids = snap.services.map(item => item.id);
+    assert.ok(ids.includes('trae') && ids.includes('lingxi') && ids.includes('astudio'));
+    assert.equal(ids.filter(id => id === 'trae').length, 1, '重复 id 被忽略');
+    assert.ok(ids.includes('demo-wool'), '用户级 provider 被加载');
+    const demo = snap.services.find(item => item.id === 'demo-wool');
+    assert.equal(demo.detection.loggedIn, true);
+    const result = await engine.run({ id: 'demo-wool', trigger: 'manual' });
+    assert.equal(result.results[0].outcome, 'claimed');
+    assert.equal(result.results[0].credit, 7);
+    const after = await engine.snapshot();
+    assert.equal(after.services.find(item => item.id === 'demo-wool').doneToday, true);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

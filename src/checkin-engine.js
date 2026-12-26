@@ -11,7 +11,8 @@
 // lib/providers/trae.js；原算法来自 G57651/dsh-dual-checkin，MIT），并删去了它写回/续期凭据的部分。
 
 import { createCipheriv, createDecipheriv, createHash, randomUUID } from 'node:crypto';
-import { readFile, mkdir, rename, writeFile } from 'node:fs/promises';
+import { readFile, readdir, stat, mkdir, rename, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createLingxiProvider, createAstudioProvider } from './checkin-providers.js';
@@ -280,13 +281,50 @@ function normalizeState(raw) {
   return state;
 }
 
-export function createCheckinEngine({ file, now = Date.now, fetch = globalThis.fetch, providers, env = process.env, home } = {}) {
+export function createCheckinEngine({ file, now = Date.now, fetch = globalThis.fetch, providers, env = process.env, home, providersDir } = {}) {
   let state = null;
   let pending = null;
   let timer = null;
   let running = false;
   const common = { now, fetch, ...(home ? { home } : {}), env };
-  const list = providers ?? [createTraeProvider(common), createLingxiProvider(common), createAstudioProvider(common)];
+  const builtin = providers ?? [createTraeProvider(common), createLingxiProvider(common), createAstudioProvider(common)];
+  // 用户级 provider：由 skill 或用户自己放进 providersDir 的 .mjs，每个导出 default 函数（参数 {now,fetch,home,env}）
+  // 或直接导出包含 {id,name,unit,url,hint,detect,checkin} 的对象。坏文件/重复 id 一律忽略，不影响内置。
+  let externalCache = { sig: '', list: [] };
+  async function externalProviders() {
+    if (typeof providersDir !== 'string' || !providersDir) return [];
+    let names;
+    try { names = (await readdir(providersDir)).filter(name => /\.(m?js)$/.test(name) && !name.startsWith('.')).sort(); }
+    catch { return []; }
+    const parts = [];
+    for (const name of names) {
+      try { const info = await stat(join(providersDir, name)); parts.push(`${name}:${info.mtimeMs}`); } catch { /* 忽略 */ }
+    }
+    const sig = parts.join('|');
+    if (sig === externalCache.sig) return externalCache.list;
+    const loaded = [];
+    for (const name of names) {
+      try {
+        const url = `${pathToFileURL(join(providersDir, name)).href}?v=${encodeURIComponent(parts.find(part => part.startsWith(`${name}:`)) ?? '')}`;
+        const mod = await import(url);
+        const factory = mod.default ?? mod.createProvider;
+        const provider = typeof factory === 'function' ? await factory(common) : factory;
+        if (!provider || typeof provider !== 'object') continue;
+        if (!/^[a-z0-9-]{1,32}$/.test(provider.id ?? '')) continue;
+        if (builtin.some(item => item.id === provider.id) || loaded.some(item => item.id === provider.id)) continue;
+        if (typeof provider.detect !== 'function' || typeof provider.checkin !== 'function') continue;
+        loaded.push({
+          id: provider.id, name: String(provider.name ?? provider.id), unit: String(provider.unit ?? '积分'),
+          url: String(provider.url ?? ''), hint: String(provider.hint ?? ''), detect: provider.detect.bind(provider), checkin: provider.checkin.bind(provider),
+        });
+      } catch { /* 生成坏的 provider 不影响内置 */ }
+    }
+    externalCache = { sig, list: loaded };
+    return loaded;
+  }
+  async function active() {
+    return [...builtin, ...(await externalProviders())];
+  }
 
   async function load() {
     if (state) return state;
@@ -310,7 +348,7 @@ export function createCheckinEngine({ file, now = Date.now, fetch = globalThis.f
     const s = await load();
     const today = shanghaiDay(now());
     const services = [];
-    for (const provider of list) {
+    for (const provider of await active()) {
       let detection;
       try { detection = await provider.detect(); } catch (error) { detection = { loggedIn: false, accounts: 0, detail: String(error?.message ?? error).slice(0, 120) }; }
       const entry = s.services[provider.id] ?? null;
@@ -361,7 +399,8 @@ export function createCheckinEngine({ file, now = Date.now, fetch = globalThis.f
   }
 
   async function run({ id, trigger = 'manual' } = {}) {
-    const targets = id ? list.filter(provider => provider.id === id) : list;
+    const all = await active();
+    const targets = id ? all.filter(provider => provider.id === id) : all;
     if (!targets.length) fail('INVALID_INPUT');
     if (pending) return pending;
     pending = (async () => {
@@ -384,7 +423,7 @@ export function createCheckinEngine({ file, now = Date.now, fetch = globalThis.f
     const today = shanghaiDay(t);
     running = true;
     try {
-      for (const provider of list) {
+      for (const provider of await active()) {
         const entry = s.services[provider.id];
         if (doneToday(entry, today)) continue;
         if ((entry?.attempts ?? 0) >= MAX_ATTEMPTS && entry?.day === today) continue;

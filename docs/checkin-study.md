@@ -57,3 +57,12 @@
 - 本机现状：Trae CN 检测到登录（今日已签）；WPS 灵犀、AStudio 本机未安装 → 卡片直接显示「未检测到本机登录」+ 去哪里登录的提示，按钮不可点。
 - 隔离宿主实测：签到页 3 张自带卡 + magpie 结果仍在，0 个页面错误；101 项测试通过（新增灵犀 Cookie 读取与先查后领/回读、AStudio 弹窗领取与回读、未登录不请求等用例）。
 - 还没做进自带引擎的服务：Qoder、MiniMax Code、腾讯 WorkBuddy、华为 CodeArts、百度 DuMate、豆包、ZCode、AtomCode、TeleAgent、小浣熊、OfficeAce、LobsterAI —— 这些目前仍通过只读 magpie 结果展示，后续按同样 shape（detect + checkin）继续补。
+
+## 7. 0.10.3：用户级 provider 目录 + 配套 skill
+
+- 引擎支持从 `<profile>/caileme/checkin-providers/*.mjs` 自动加载用户/agent 生成的 provider（默认导出工厂函数或对象，接口 `{id,name,unit,url,hint,detect,checkin}`），按目录 mtime 自动刷新，不改插件源码；坏文件、重复 id 忽略，不影响内置三家。
+- DSH skill `caileme-checkin-provider`（`~/.dsh/skills/caileme-checkin-provider/`）：
+  - `scripts/scan.mjs`：只检查路径存在性（不读凭据内容），列出本机已登录的服务、内置已覆盖（trae/lingxi/astudio）、magpie 已覆盖（读 settings 的 pluginCheckins）、以及待生成的候选；本机实测候选 = Qoder、豆包、ZCode、MiniMax Code。
+  - `templates/provider.mjs`：provider 模板（detect + checkin，含先查后领 / 回读 / unknown 不重试的注释骨架）。
+  - `SKILL.md`：扫描 → 只读探索接口 → 生成 → mock 自测 → 只读实测 → 刷新签到页生效；写明凭据不落盘/不写回/不续期、验证码不绕等硬规则和各家登录态速查表。
+- 测试：新增外部 provider 加载（正常加载 / 坏文件忽略 / 重复 id 忽略 / 运行记账），共 102 项通过。
