@@ -66,3 +66,11 @@
   - `templates/provider.mjs`：provider 模板（detect + checkin，含先查后领 / 回读 / unknown 不重试的注释骨架）。
   - `SKILL.md`：扫描 → 只读探索接口 → 生成 → mock 自测 → 只读实测 → 刷新签到页生效；写明凭据不落盘/不写回/不续期、验证码不绕等硬规则和各家登录态速查表。
 - 测试：新增外部 provider 加载（正常加载 / 坏文件忽略 / 重复 id 忽略 / 运行记账），共 102 项通过。
+
+## 8. 0.11.0：skill 随插件包安装 + 签到页内「扫描 → 勾选 → 生成」入口
+
+- skill 移进插件包 `skills/caileme-checkin-provider/`（SKILL.md、scripts/scan.mjs、templates/provider.mjs），随 npm 包安装、随插件更新；不再放用户级 `~/.dsh/skills`。
+- `src/checkin-scan.js`：只做路径存在性检查（不读凭据）；返回 detected / coverage（builtin / user / magpie / candidate）/ magpie 信息（installed、checkinPlugins、checkinAt）。
+- 签到页新增「扫描本机已登录的 App」卡片：**用户点按钮才跑**（welfare 动作 `checkin_scan`）。结果列出已检测到的 App 与覆盖标注（已内置 / 已有你的 provider / magpie 已覆盖 / 可生成），推荐 magpie（已装显示它覆盖的列表，未装给项目链接）；候选 App 带勾选框，勾选后点「生成所选 provider」（动作 `checkin_generate`）得到一段提示词（含 caileme-checkin-provider 技能名、所选 App、只读探测/先查后领/未经确认不发领取请求的要求），一键复制贴给 DSH 对话里的 AI，由 AI 生成到 `profile/caileme/checkin-providers/<id>.mjs`。
+- 本机扫描结果（已装 magpie）：已内置 Trae CN；magpie 覆盖 Qoder、WorkBuddy、ZCode 等；候选 = 豆包、MiniMax Code。
+- 隔离宿主实测：点扫描 → 结果出现 → 勾豆包 → 生成按钮可用 → 点生成 → 提示词与复制按钮出现；0 页面错误；104 项测试通过（新增 scan/coverage/prompt 用例）。

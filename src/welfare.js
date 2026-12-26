@@ -3,6 +3,7 @@ import { buildBackup, mergeBackup, readBackup } from './backup.js';
 import { usesFor } from './use-map.js';
 import { buildCustomChannel, isCustomChannelId } from './custom-channels.js';
 import { randomBytes } from 'node:crypto';
+import { buildProviderPrompt } from './checkin-scan.js';
 
 const daily = 24 * 60 * 60_000;
 const retryDelay = 60 * 60_000;
@@ -15,7 +16,7 @@ function requireCreditedRecord(state, id) {
   if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
-export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, checkin, selfCheckin, updateCheck, version, now = Date.now, clock = globalThis }) {
+export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, checkin, selfCheckin, checkinScan, updateCheck, version, now = Date.now, clock = globalThis }) {
   let active = false;
   let generation = 0;
   let timer;
@@ -23,6 +24,8 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
   let monitorError;
   let scanning;
   let latestCatalogCheck = 0;
+  let lastCheckinScan;
+  let lastCheckinRequest;
 
   async function snapshot() {
     const state = await ledger.read();
@@ -34,6 +37,8 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       ...(claims ? { claims: await claims.list() } : {}),
       ...(checkin ? { checkin: await checkin() } : {}),
       ...(selfCheckin ? { selfCheckin: await selfCheckin.snapshot() } : {}),
+      ...(lastCheckinScan ? { checkinScan: lastCheckinScan } : {}),
+      ...(lastCheckinRequest ? { checkinRequest: lastCheckinRequest } : {}),
       ...(updateCheck ? { update: await updateCheck() } : {}),
       added: Array.isArray(state.lastScanAdded) ? state.lastScanAdded : [],
       ...(state.lastScanAddedAt ? { addedAt: state.lastScanAddedAt } : {}),
@@ -213,6 +218,16 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
           const current = Array.isArray(state.customChannels) ? state.customChannels : [];
           return { ...state, customChannels: current.filter(channel => channel.id !== input.id) };
         });
+      } else if (action === 'checkin_scan') {
+        if (!checkinScan) fail('INVALID_INPUT');
+        lastCheckinScan = await checkinScan();
+        lastCheckinRequest = undefined;
+      } else if (action === 'checkin_generate') {
+        if (!lastCheckinScan) fail('INVALID_INPUT');
+        const ids = Array.isArray(input?.ids) ? [...new Set(input.ids.filter(id => typeof id === 'string'))] : [];
+        const chosen = lastCheckinScan.candidates.filter(item => ids.includes(item.id));
+        if (!chosen.length) fail('INVALID_INPUT');
+        lastCheckinRequest = { ids: chosen.map(item => item.id), names: chosen.map(item => item.name), prompt: buildProviderPrompt(chosen), at: new Date(now()).toISOString() };
       } else if (action === 'checkin_run') {
         if (!selfCheckin) fail('INVALID_INPUT');
         await selfCheckin.run({ id: typeof input?.id === 'string' ? input.id : undefined, trigger: 'manual' });

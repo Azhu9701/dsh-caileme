@@ -10,6 +10,7 @@ import { createClaims } from './src/claims.js';
 import { createUpdateCheck } from './src/updates.js';
 import { readMagpieCheckin } from './src/checkin.js';
 import { createCheckinEngine } from './src/checkin-engine.js';
+import { scanLoggedInApps } from './src/checkin-scan.js';
 import { createRequire } from 'node:module';
 const pkg = createRequire(import.meta.url)('./package.json');
 import { createWelfare } from './src/welfare.js';
@@ -25,8 +26,9 @@ export function apply(ctx) {
     cacheFile: typeof profileDir === 'string' && isAbsolute(profileDir) ? join(profileDir, 'caileme', 'translations.json') : undefined,
   });
   const radar = createRadar({ translate });
+  const checkinProvidersDir = typeof profileDir === 'string' && isAbsolute(profileDir) ? join(profileDir, 'caileme', 'checkin-providers') : undefined;
   const selfCheckin = typeof profileDir === 'string' && isAbsolute(profileDir)
-    ? createCheckinEngine({ file: join(profileDir, 'caileme', 'checkin-self.json'), providersDir: join(profileDir, 'caileme', 'checkin-providers'), ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}) })
+    ? createCheckinEngine({ file: join(profileDir, 'caileme', 'checkin-self.json'), providersDir: checkinProvidersDir, ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}) })
     : undefined;
   const welfare = typeof profileDir === 'string' && isAbsolute(profileDir) ? createWelfare({
     ledger: createLedger({ file: join(profileDir, 'caileme', 'state.json') }),
@@ -37,6 +39,11 @@ export function apply(ctx) {
     claims: createClaims({ file: join(profileDir, 'caileme', 'claims.json') }),
     checkin: () => readMagpieCheckin(process.env.CAILEME_MAGPIE_DIR ? { configDir: process.env.CAILEME_MAGPIE_DIR } : undefined),
     selfCheckin,
+    checkinScan: () => scanLoggedInApps({
+      ...(process.env.CAILEME_TRAE_HOME ? { home: process.env.CAILEME_TRAE_HOME } : {}),
+      ...(process.env.CAILEME_MAGPIE_DIR ? { magpieDir: process.env.CAILEME_MAGPIE_DIR } : {}),
+      ...(checkinProvidersDir ? { providersDir: checkinProvidersDir } : {}),
+    }),
     updateCheck: createUpdateCheck({ current: version }),
     version,
   }) : undefined;
