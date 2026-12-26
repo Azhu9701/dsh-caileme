@@ -1,0 +1,43 @@
+# 每日签到：从 checkin-all 学什么、最后怎么落地（2026-12-27）
+
+## 1. dsh-checkin-all（Alcivization，MIT）拆解
+
+读了 npm `dsh-checkin-all@1.5.15`（约 1.35 万行）的 README 与 `lib/`、`plugin/`、`providers/`，它的核心不是 UI，而是六件事：
+
+| 机制 | 它怎么做 | 证据 |
+| --- | --- | --- |
+| 本机登录态复用 | 按服务写 provider：读 WPS 灵犀 Cookies（SQLite 只读）、MiniMax `~/.minimax/auth` OAuth、Trae 加密 storage.json 解密、Qoder 钥匙串解密等 | `lib/providers/*.js`（lingxi.js / minimax.js / trae.js / qoder.js …） |
+| 先查后领、失败退避 | 先查今日状态，已签不动；失败 1/2/4/8/16/32 分钟退避，6 次停手 | `lib/runner.js`、README「它做什么」 |
+| 按北京时间分日 | 「今天」统一按北京时间，避免美西晚上跨日重复签 | `lib/tz.js`、`beijingDayKey` |
+| 逐账号记账 | 每个服务 × 每个账号单独记连续天数、累计积分、近 14 天 | `lib/store.js`（state.json 原子写 0600） |
+| 自定义服务 | 一份 JSON 定义签到请求 + 状态查询，导入即用 | `lib/providers/custom.js`、README「自己写定义」 |
+| 防重复提交 | 同服务串行 + 文件锁 + inflight 去重，多入口同时签不冲突 | `lib/lock.js`、`runner.run()` |
+
+它的代价 / 风险（也是采了么不照搬的原因）：
+
+- 每个服务都在逆向 App 的私有接口和加密本地存储（钥匙串、AES 信封、SQLite Cookies），每家改版就得跟一次；
+- 注释里自己写了：2026-12-17 起 MiniMax 网关按 UA 把脚本请求的 claim 降级成「合成成功响应」，HTTP 200 但积分不进账本，只能回读账本；
+- 登录态写回、refresh token 轮换会动到 App 自己的凭据文件；
+- 规则「不得自动领取禁止自动化的福利」：这些服务并没有公开允许第三方自动签到。
+
+## 2. magpie 已经有现成的自动签到
+
+本机已装 magpie 0.1.7749（源码 `~/airouter/magpie-ref`，`internal/provider/*_checkin.go`）。magpie 自己维护签到引擎：
+
+- 覆盖：WorkBuddy（国内/国际）、Trae CN、MiniMax Code、Qoder/Qoder CN、CodeArts、TeleAgent、AtomCode、ZCode、插件自带签到、中转站；
+- 时间：`settings.checkinAt`（默认 00:00 北京时间），失败退避、按账号开关（`checkinOff`）、插件开关（`pluginCheckins`）；
+- 结果落盘在 `~/.config/magpie/`：`plugin-checkin.json`（插件型，含 `past` 历史）、`<vendor>-checkin.json`（内置型）、`codearts-checkins.json`。
+
+所以采了么**不重复造签到引擎**：自动签到交给 magpie；采了么只读它的结果做展示。
+
+## 3. 采了么的落地（0.10.0）
+
+- `src/checkin.js`：只读 `~/.config/magpie` 的签到结果，聚合成「服务 → 今日状态 / 今日积分 / 连续天数（优先用 magpie 算好的 streak，没有就按可用历史推）/ 近 7 天积分 / 14 天格点 / 每个账号一行」。不读凭据、不发请求、不触发 magpie 动作；输出里不带账号键，只显示「账号 1 / 账号 2」。
+- 面板新增「签到」页签：今日已签 4 / 7 家服务；每张卡显示状态（已签 / 今日无需再领 / 不符合条件 / 签到失败 / 今天还没签）、今日积分、连续天数、近 7 天累计、14 天格点与说明。
+- 顶部「今日账本」加一项 `4/7 签到`，不打开签到页也能看到。
+- 隔离宿主实测：7 张卡，CodeArts 已签 +100（2 个账号）、WorkBuddy 已签 +100（连续 64 天）、Trae CN 已签 +50、AtomCode 今日无需再领，0 个页面错误。
+
+## 4. 没做的
+
+- 不在采了么里读本机 App 的 Cookies/token，不自动发 claim 请求；
+- 不提供「立即签到」按钮：magpie 桌面版的签到 API 只在它自己的进程/`magpie web` 里，CLI 目前只有 `magpie accounts checkin`（仅 WorkBuddy）；真要做得让用户去 magpie 设置里点，或走 `magpie web` 的带 key 接口。

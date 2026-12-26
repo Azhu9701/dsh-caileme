@@ -8,6 +8,7 @@ import { createTranslator } from './src/translate.js';
 import { createReferrals } from './src/referrals.js';
 import { createClaims } from './src/claims.js';
 import { createUpdateCheck } from './src/updates.js';
+import { readMagpieCheckin } from './src/checkin.js';
 import { createRequire } from 'node:module';
 const pkg = createRequire(import.meta.url)('./package.json');
 import { createWelfare } from './src/welfare.js';
@@ -30,6 +31,7 @@ export function apply(ctx) {
     checkResource: checkSiliconFlowMagpie,
     referrals: createReferrals({ file: join(profileDir, 'caileme', 'referrals.json') }),
     claims: createClaims({ file: join(profileDir, 'caileme', 'claims.json') }),
+    checkin: () => readMagpieCheckin(),
     updateCheck: createUpdateCheck({ current: version }),
     version,
   }) : undefined;
