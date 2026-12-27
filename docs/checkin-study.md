@@ -101,3 +101,9 @@
 - 新增 `src/site-leads.js`「站点线报」（只作线索展示，不进雷达渠道）：线报酷 `/api/v1/search` 用「免费额度」「免费 API」「token 免费」三组关键词（最新 feed 偏购物），加 aifree.dev RSS，按 url 去重、按日期倒序、上限 40 条，15 分钟 TTL 缓存（失败 1 分钟）。
 - X 羊毛页签新增「站点线报」一节（未核实标记 + 原帖链接）；`caileme_x_sources` 工具同步返回 leads。
 - 实测 radar.scan()：总渠道 400 条（TokenMost 32 + LINUX DO 4 新并入）；输入源 32 个。117 项测试通过；隔离宿主实测 站点线报 40 条、5 个小节、0 报错。
+
+## 12. 0.12.3：AIHOT 页面解析器 + 羊毛雷达 data.js 线报源
+
+- `parseAihotHtml`（aihot.news/free-tokens，服务端渲染 HTML）：按 h2 分组（每天/每周/每月/其他福利）解析 57 个福利行，取 `ft-ttl` 标题、`ft-sub` 门槛说明、`ft-val` title 里的折算说明、「12月27日核实」核实日期与 `ft-go` 去领链接；已截止/卡册小节跳过。多数厂商域名已被其它来源先占（按域名去重），本次扫描 aihot 条目并入 0 条新渠道——去重是设计行为，不重复展示同一厂商。
+- `parseYangmaoRadar`（zaiji100.github.io/yangmao-radar/data.js，1.5MB `window.RADAR=`）：只取 c==='ai' 的 221 条线索（AI·API / AI·额度订阅 / AI·工具），链接多为 Linux.do/V2EX 帖子，因此放入「站点线报」而非雷达渠道。
+- 「站点线报」改为每源上限 20 条、总量 60：实测 羊毛雷达 20 / 线报酷 32 / aifree.dev 8。radar.scan() 总渠道 400 条，输入源 33 个。120 项测试通过。

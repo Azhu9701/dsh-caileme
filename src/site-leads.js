@@ -1,5 +1,5 @@
 // 「站点线报」：把公开 RSS / JSON 线报源解析成统一形态，只作线索展示（标题、摘要、原帖链接），
-// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷 API、aifree.dev RSS。
+// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js。
 
 import { parseRssItems, plainText } from './site-feeds.js';
 
@@ -69,15 +69,49 @@ export function parseAifreeRss(xml) {
 
 // 线报酷「最新线报」偏生活购物，AI 羊毛在关键词搜索里——用三组词各取一页，按 url 去重。
 const xbSearch = (q, id) => ({ id, name: '线报酷', url: `https://new.xianbao.fun/api/v1/search?q=${encodeURIComponent(q)}`, page: 'https://new.xianbao.fun/', text: false, parse: parseXianbaoku });
+
+/**
+ * 羊毛雷达（zaiji100.github.io/yangmao-radar/data.js）：`window.RADAR={...}`，
+ * 取 circles 里 AI 玩家（c==='ai'）的线索，按 ts 排序。u 多为论坛帖，所以只作线报、不进雷达渠道。
+ */
+export function parseYangmaoRadar(rawText) {
+  const raw = String(rawText ?? '');
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start < 0 || end <= start) return [];
+  let data;
+  try { data = JSON.parse(raw.slice(start, end + 1)); } catch { return []; }
+  const categories = { 'ai-api': 'AI · API', 'ai-sub': 'AI · 额度/订阅', 'ai-tool': 'AI · 工具' };
+  const list = Array.isArray(data?.items) ? data.items.filter(item => item && item.c === 'ai') : [];
+  list.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  const out = [];
+  for (const item of list) {
+    if (out.length >= 60) break;
+    const url = safeLink(item.u);
+    const title = text(item.t, 120);
+    if (!url || !title) continue;
+    const ts = Number(item.ts);
+    out.push({
+      id: `ymr-${String(item.id ?? out.length).slice(0, 24)}`,
+      source: 'yangmao-radar', sourceName: '羊毛雷达', url, title,
+      summary: text(item.d ?? '', 200),
+      postedAt: Number.isFinite(ts) && ts > 0 ? dayOf(new Date(ts * 1000).toISOString()) : '',
+      category: categories[item.k] ?? '',
+    });
+  }
+  return out;
+}
+
 export const LEAD_SOURCES = [
   xbSearch('免费额度', 'xianbaoku-quota'),
   xbSearch('免费 API', 'xianbaoku-api'),
   xbSearch('token 免费', 'xianbaoku-token'),
   { id: 'aifree', name: 'aifree.dev', url: 'https://aifree.dev/rss.xml', page: 'https://aifree.dev/', text: true, parse: parseAifreeRss },
+  { id: 'yangmao-radar', name: '羊毛雷达', url: 'https://zaiji100.github.io/yangmao-radar/data.js', page: 'https://zaiji100.github.io/yangmao-radar/', text: true, parse: parseYangmaoRadar, maxBytes: 3 * 1024 * 1024 },
 ];
 
 /** 带 TTL 缓存的线报读取器（不让每次面板刷新都去拉外部站）。 */
-export function createSiteLeads({ fetch = globalThis.fetch, now = Date.now, ttl = 15 * 60_000, sources = LEAD_SOURCES, limit = 40 } = {}) {
+export function createSiteLeads({ fetch = globalThis.fetch, now = Date.now, ttl = 15 * 60_000, sources = LEAD_SOURCES, limit = 60, perSource = 20 } = {}) {
   let cache = null;
   let expires = 0;
   let pending = null;
@@ -94,10 +128,14 @@ export function createSiteLeads({ fetch = globalThis.fetch, now = Date.now, ttl 
     const seen = new Set();
     const merged = [];
     for (const result of results) {
+      // 每个源最多 perSource 条，避免更新最勤的一家把其它源挤出列表。
+      let kept = 0;
       for (const item of result.items) {
+        if (kept >= perSource) break;
         if (seen.has(item.url)) continue;
         seen.add(item.url);
         merged.push(item);
+        kept += 1;
       }
     }
     merged.sort((a, b) => (b.postedAt || '').localeCompare(a.postedAt || ''));
@@ -111,7 +149,7 @@ export function createSiteLeads({ fetch = globalThis.fetch, now = Date.now, ttl 
     const res = await fetchImpl(source.url, { headers: { 'user-agent': UA, accept: source.text ? 'application/rss+xml, application/xml, text/xml, */*' : 'application/json' }, redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const body = await res.text();
-    if (body.length > 2 * 1024 * 1024) throw new Error('too large');
+    if (body.length > (source.maxBytes ?? 2 * 1024 * 1024)) throw new Error('too large');
     return body;
   }
   return {

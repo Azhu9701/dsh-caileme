@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSiteLeads, parseAifreeRss, parseXianbaoku } from '../src/site-leads.js';
+import { createSiteLeads, parseAifreeRss, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
 
 test('parseXianbaoku maps API items and drops unsafe urls / empty titles', () => {
   const items = parseXianbaoku({ code: 0, data: { items: [
@@ -43,7 +43,7 @@ test('createSiteLeads merges, dedupes by url, sorts by date, degrades and caches
   };
   const leads = createSiteLeads({ fetch, now: () => clock, ttl: 60_000 });
   const first = await leads.read();
-  assert.equal(first.sources.length, 4);
+  assert.equal(first.sources.length, 5);
   assert.ok(first.sources.every(s => s.status === 'ok'));
   assert.equal(first.items[0].title, '新线索');
   assert.equal(first.items.at(-1).title, '旧线索');
@@ -59,4 +59,37 @@ test('createSiteLeads merges, dedupes by url, sorts by date, degrades and caches
   assert.ok(second.sources.some(s => s.status === 'ok'));
   assert.ok(second.items.length >= 1);
   assert.equal(second.items[0].title, '重复线索');
+});
+
+test('parseYangmaoRadar keeps only c=ai items, sorted newest first, from window.RADAR JS', () => {
+  const data = { generated: 1, items: [
+    { id: 'b2', t: 'GPT 免费额度', u: 'https://linux.do/t/topic/2', c: 'ai', k: 'ai-sub', ts: 1798380000, d: '额度说明' },
+    { id: 'a1', t: '购物好单', u: 'https://new.xianbao.fun/haodan/1.html', c: 'shop', k: 'shop-ecom', ts: 1798390000 },
+    { id: 'c3', t: 'AI 工具限免', u: 'https://www.v2ex.com/t/3', c: 'ai', k: 'ai-api', ts: 1798399999, d: '限免' },
+    { id: 'bad', t: '坏链接', u: 'javascript:alert(1)', c: 'ai', k: 'ai-tool', ts: 1798399999 },
+    { id: 'd4', t: '', u: 'https://www.v2ex.com/t/4', c: 'ai', ts: 1798399999 },
+  ] };
+  const items = parseYangmaoRadar('window.RADAR=' + JSON.stringify(data) + ';');
+  assert.equal(items.length, 2);
+  assert.equal(items[0].id, 'ymr-c3');
+  assert.equal(items[0].title, 'AI 工具限免');
+  assert.equal(items[0].sourceName, '羊毛雷达');
+  assert.equal(items[0].category, 'AI · API');
+  assert.equal(items[0].postedAt, '2026-12-28', 'unix seconds 1798399999 is the next day in Beijing');
+  assert.equal(items[1].category, 'AI · 额度/订阅');
+  assert.equal(parseYangmaoRadar('not js').length, 0);
+});
+
+test('createSiteLeads caps each source so a busy source cannot crowd the others', async () => {
+  const mk = (n, ts) => JSON.stringify({ data: { items: Array.from({ length: n }, (_, i) => ({ id: i, title: `t${i}`, url: `https://new.xianbao.fun/kuan/${i}.html`, published_text: ts })) } });
+  const fetch = async (url) => {
+    if (url.includes('xianbao')) return new Response(mk(5, '2026-12-27 10:00'), { status: 200 });
+    if (url.includes('aifree')) return new Response('<rss><channel><item><title>旧线报</title><link>https://aifree.dev/news/old</link><description>d</description><pubDate>Sun, 20 Dec 2026 08:00:00 +0000</pubDate><guid>old</guid></item></channel></rss>', { status: 200 });
+    return new Response('down', { status: 500 });
+  };
+  const leads = await createSiteLeads({ fetch, perSource: 2 }).read();
+  assert.equal(leads.items.length, 6, '5 unique xianbao urls spread over 3 sources × cap 2, plus 1 aifree');
+  assert.equal(new Set(leads.items.map(i => i.url)).size, leads.items.length);
+  assert.ok(leads.items.some(i => i.title === '旧线报'));
+  assert.equal(leads.items.at(-1).title, '旧线报');
 });

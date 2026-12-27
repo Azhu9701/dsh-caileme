@@ -7,6 +7,7 @@
 //   isaifree.cn/api/v1/isaifree/products   → isaifree 产品免费版数据集
 //   tokenmost.com/rss.xml                  → TokenMost 情报 RSS（每条链到外部厂商页面）
 //   linux.do/c/welfare/36.rss              → LINUX DO 福利版 RSS（正文里的外部领取链接，没有就跳过）
+//   aihot.news/free-tokens                → AIHOT Token 羊毛页（HTML，57 个福利行，按每天/每周/每月/其他分组）
 // 都是免登录公开接口；解析失败只标 unavailable，不影响其它来源。
 
 import { claimUrl, plainLabel } from './sanitize.js';
@@ -236,12 +237,51 @@ export function parseLinuxDoRss(xml) {
   return out;
 }
 
+
+/** AIHOT Token 羊毛页（服务端渲染 HTML）：按 h2 分组（每天/每周/每月/其他福利）逐行解析。 */
+export function parseAihotHtml(html) {
+  const out = [];
+  const year = new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
+  const sections = [...String(html ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/gi)];
+  for (const [, section] of sections) {
+    const heading = stripTags((section.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i) || [])[1] || '');
+    if (!/领$|福利$/.test(heading) && !/每天|每周|每月|其他/.test(heading)) continue;
+    if (/截止|撤下|卡册|收录/.test(heading)) continue;
+    const cycle = /每天/.test(heading) ? 'day' : /每月/.test(heading) ? 'month' : 'other';
+    for (const row of section.matchAll(/<li[^>]+id="(deal-[^"]+)"[^>]*class="ft-row"[^>]*>([\s\S]*?)<\/li>/gi)) {
+      if (out.length >= 90) break;
+      const id = row[1].replace(/^deal-/, '');
+      const body = row[2];
+      const title = stripTags((body.match(/<span class="ft-ttl">([\s\S]*?)<\/span>/i) || [])[1] || '');
+      const link = (body.match(/<a[^>]+href="(https?:\/\/[^"]+)"[^>]*class="ft-go/i) || body.match(/<a[^>]+class="ft-go[^"]*"[^>]+href="(https?:\/\/[^"]+)"/i) || [])[1];
+      const claim = link ? cleanClaim(decodeXml(link)) : null;
+      if (!title || !claim) continue;
+      const meta = stripTags((body.match(/<span class="ft-sub">([\s\S]*?)<svg/i) || [])[1] || '');
+      const value = decodeXml((body.match(/<span title="([^"]*)" class="mono ft-val/i) || [])[1] || '');
+      const dateMatch = /(\d{1,2})月(\d{1,2})日核实/.exec(meta);
+      const verifiedAt = dateMatch ? dateOnly(`${year}-${String(dateMatch[1]).padStart(2, '0')}-${String(dateMatch[2]).padStart(2, '0')}T12:00:00+08:00`) : null;
+      const description = plainText([meta, value].filter(Boolean).join(' · '), 240);
+      out.push(baseEntry({
+        id: `aihot-${id}`,
+        vendor: plainLabel(title, 48) || plainText(title, 40),
+        description,
+        cycle,
+        claim,
+        evidence: ['https://aihot.news/free-tokens'],
+        verifiedAt: verifiedAt ?? undefined,
+      }));
+    }
+  }
+  return out;
+}
+
 export const SITE_FEED_SOURCES = [
   { id: 'token-fbi', url: 'https://token-fbi.com/data.json', page: 'https://token-fbi.com/', parse: parseTokenFbi },
   { id: 'aifactbase', url: 'https://aifactbase.com/data/quota.json', page: 'https://aifactbase.com/free-credits/', parse: parseAifactbase },
   { id: 'isaifree', url: 'https://isaifree.cn/api/v1/isaifree/products', page: 'https://isaifree.cn/', parse: parseIsaifree },
   { id: 'tokenmost', url: 'https://tokenmost.com/rss.xml', page: 'https://tokenmost.com/', parse: parseTokenMostRss, text: true },
   { id: 'linuxdo', url: 'https://linux.do/c/welfare/36.rss', page: 'https://linux.do/c/welfare/36', parse: parseLinuxDoRss, text: true },
+  { id: 'aihot', url: 'https://aihot.news/free-tokens', page: 'https://aihot.news/free-tokens', parse: parseAihotHtml, text: true },
 ];
 
 export async function readSiteFeeds({ fetch = globalThis.fetch, now = Date.now, sources = SITE_FEED_SOURCES } = {}) {

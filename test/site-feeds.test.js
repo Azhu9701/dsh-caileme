@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAifactbase, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
+import { parseAifactbase, parseAihotHtml, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
 
 test('parseTokenFbi maps items and drops entries without a safe claim link', () => {
   const entries = parseTokenFbi({ last_updated: '2026-12-27', items: [
@@ -123,5 +123,29 @@ test('readSiteFeeds includes tokenmost and linuxdo sources and degrades individu
   assert.equal(byId['tokenmost'].status, 'ok');
   assert.equal(byId['tokenmost'].entries.length, 0);
   assert.equal(byId['linuxdo'].status, 'unavailable');
-  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
+  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'aihot', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
+});
+
+test('parseAihotHtml reads grouped rows, verified date and claim link, skipping closed sections', () => {
+  const row = (id, title, href, meta, value) => `<li id="deal-${id}" class="ft-row"><div class="ft-rb"><button type="button" class="ft-btn"><span class="ft-hd"><span class="ft-ttl">${title}</span></span><span class="ft-sub"><span class="ft-meta">${meta}</span><svg></svg></span></button><div class="ft-act"><span title="${value}" class="mono ft-val ft-val-on">≈¥2.5</span><div class="ft-cta"><a href="${href}" target="_blank" class="ft-go press">去领</a></div></div></div></li>`;
+  const html = `<section><h2>我的卡册</h2></section>`
+    + `<section><h2>每天都能领</h2><ul>${row('trae-daily', 'TRAE 每天签到领 50 积分', 'https://docs.trae.cn/ide_plans-and-billing', '<span>所有模型</span> · <span>12月27日核实</span>', '每天 · 50 积分')}</ul></section>`
+    + `<section><h2>每月都能领</h2><ul>${row('m1', '某模型每月领 100 积分', 'https://x.dev/monthly', '每月 · 12月26日核实', '每月 · 100 积分')}</ul></section>`
+    + `<section><h2>其他福利</h2><ul>${row('o1', '某个一次性福利', 'https://y.dev/once', '12月25日核实', '一次性')}${'<li id="deal-bad" class="ft-row"><span class="ft-ttl">没链接</span></li>'}</ul></section>`
+    + `<section><h2>已截止或撤下</h2><ul>${row('dead', '已经结束', 'https://z.dev/dead', '12月1日核实', 'x')}</ul></section>`;
+  const entries = parseAihotHtml(html);
+  assert.equal(entries.length, 3);
+  const [day, month, other] = entries;
+  assert.equal(day.id, 'aihot-trae-daily');
+  assert.equal(day.catalog.vendor, 'TRAE 每天签到领 50 积分');
+  assert.equal(day.catalog.cycle, 'day');
+  assert.equal(day.catalog.verifiedAt, '2026-12-27');
+  assert.match(day.catalog.description, /12月27日核实/);
+  assert.match(day.catalog.description, /50 积分/);
+  assert.equal(day.claimUrl, 'https://docs.trae.cn/ide_plans-and-billing');
+  assert.deepEqual(day.evidenceUrls, ['https://aihot.news/free-tokens']);
+  assert.equal(month.catalog.cycle, 'month');
+  assert.equal(month.catalog.verifiedAt, '2026-12-26');
+  assert.equal(other.catalog.cycle, 'other');
+  assert.equal(entries.some(e => /已经结束/.test(e.catalog.vendor)), false);
 });
