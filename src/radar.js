@@ -2,6 +2,7 @@ import { readPublicText } from './public-http.js';
 import { claimUrl, dateOnly, plainLabel } from './sanitize.js';
 import { mergeAggregatorEntries, readAggregators, readDomesticGpu } from './aggregators.js';
 import { readOfficial } from './official.js';
+import { readSiteFeeds } from './site-feeds.js';
 
 export { claimUrl } from './sanitize.js';
 
@@ -168,6 +169,19 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
     return aggregatedPending;
   }
 
+  let siteFeedsCache;
+  let siteFeedsExpires = 0;
+  let siteFeedsPending;
+  function readFeeds() {
+    if (now() < siteFeedsExpires) return Promise.resolve(siteFeedsCache);
+    siteFeedsPending ??= readSiteFeeds({ fetch, now }).then(results => {
+      siteFeedsCache = results;
+      siteFeedsExpires = now() + (results.every(result => result.status === 'ok') ? 15 * 60_000 : 60_000);
+      return results;
+    }).finally(() => { siteFeedsPending = undefined; });
+    return siteFeedsPending;
+  }
+
   const catalog = cachePublicSource(async () => {
     const body = await readPublicText(fetch, catalogUrl, {
       method: 'POST',
@@ -265,7 +279,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
       };
     },
     async scan() {
-      const [market, provider, freeModels, aggregated, officials, domestic] = await Promise.all([catalog(), official(), openrouter(), readAggregated(), readOfficialPages(), readDomestic()]);
+      const [market, provider, freeModels, aggregated, officials, domestic, siteFeeds] = await Promise.all([catalog(), official(), openrouter(), readAggregated(), readOfficialPages(), readDomestic(), readFeeds()]);
       const entries = market.entries ?? new Map();
       const candidates = [...entries].filter(([id]) => id !== cloudflareId && id !== openrouterId).map(([id, catalog]) => ({
         id,
@@ -295,6 +309,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
         { entries: candidates.map(item => ({ ...item, observedAt: market.observedAt })) },
         ...domestic,
         ...aggregated,
+        ...siteFeeds,
       ]);
       const opportunities = applyCategory(applyFreshness(await translateDescriptions(merged, translate), now()));
       return {
@@ -305,6 +320,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
           ...aggregated.map(({ url, status, observedAt }) => ({ url, status, observedAt })),
           ...officials.map(result => ({ url: result.source.url, status: result.status, observedAt: result.observedAt })),
           ...domestic.map(result => ({ url: result.source.claim, status: result.status, observedAt: result.observedAt })),
+          ...siteFeeds.map(result => ({ url: result.url, status: result.status, observedAt: result.observedAt })),
         ],
         opportunities,
       };

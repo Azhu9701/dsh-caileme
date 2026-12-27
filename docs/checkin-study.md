@@ -81,3 +81,14 @@
 - 插件不抓 X（X 内容要登录，插件不碰账号凭据）。Grok Bot 或其它收集器把结果写到 `profile/caileme/x-feed.json`（collectedAt/collector/items，条目标题+摘要+原帖链接），插件只读并校验链接必须是 x.com/twitter.com 的 status 链接、文本截断、最多 60 条。
 - 新增「X 羊毛」页签：最新线索（未核实标记 + 看原帖）、核心信息源、第三方监控清单；空状态提示在对话里让 Grok Bot 收集。新增工具 `caileme_x_sources` 给 AI 读取账号目录和 feed。
 - 隔离宿主实测：页签渲染 2 条 feed 条目、23 个账号链接；107 项测试通过（新增 feed 校验/截断/坏链接丢弃等用例）。
+
+## 10. 0.12.0：Grok Bot 自己找到 20 个羊毛信息源网站，3 家接入雷达补渠道
+
+- 2026-12-28 让 Grok Bot「羊毛情报员」自己搜索「羊毛信息源网站」并核对，返回 20 个站点（isaifree.cn、TokenMost、Token FBI、AI薅羊毛日报、AI薅羊毛实测、气球 AI 导航、AI Hive、AIHOT、AI情报站、AI图鉴、AI 羊毛情报站、羊毛雷达、NodeSeek 情报、线报酷、aifree.dev、mnfst、AI Credits、禾维 AI、CloudWeights/CloudCredits、LINUX DO 福利羊毛），均实测 HTTP 200。
+- 站点目录写进 `src/x-sources.js` 的 `WELFARE_SITES`，显示在「X 羊毛」页签「羊毛信息源网站」一节（✓ = 已接入雷达）。
+- 三家有免登录 JSON/API 的接入雷达（`src/site-feeds.js`，同样视作未核实候选，带来源链接）：
+  - token-fbi.com/data.json（items，63 条）→ 合并后 46 条新渠道
+  - aifactbase.com/data/quota.json（offers + quota_records，61 条）→ 49 条
+  - isaifree.cn/api/v1/isaifree/products（data.list，22 条 verdict=yes）→ 11 条
+  - 实测：radar.scan() 总渠道 375 条（新增 106），输入源 30 个（ok 26）。
+- 111 项测试通过（新增 site-feeds 解析/降级用例，更新雷达源计数与 x-sources 站点断言）；隔离宿主实测 X 羊毛页签 20 个站点链接、4 个 ✓ 标记、0 报错。

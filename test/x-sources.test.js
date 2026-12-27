@@ -50,6 +50,10 @@ test('readXFeed and xSourcesSnapshot handle missing or present feed files', asyn
     ] }));
     const snap = await xSourcesSnapshot(file);
     assert.equal(snap.accounts.length, 23);
+    assert.equal(snap.sites.length, 20);
+    assert.ok(snap.sites.every(site => site.url.startsWith('https://') && site.name && site.focus));
+    assert.deepEqual(snap.sites.filter(site => site.wired).map(site => site.id).sort(), ['aifactbase', 'isaifree', 'tokenfbi']);
+    assert.ok(snap.sites.some(site => site.already === true));
     assert.equal(snap.feed.items.length, 1);
     assert.equal(snap.feed.items[0].handle, 'fanfankp');
     assert.equal(snap.feed.collector, 'grok-bot');
