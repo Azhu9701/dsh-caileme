@@ -125,3 +125,9 @@
 - 站点线报合并改为「各源轮流取一条」(round-robin, 每源≤20、总≤60)，避免更新勤的源挤掉其它源；实测 8 个有内容的源都有展示（线报酷 18、其余各 6 左右），10 个源全部 ok。
 - 雷达实时扫描：总渠道 574 条（aihive 84、hvoy 32、aihot 23 等），36 个输入源（34 ok）。125 项测试通过；隔离宿主 QA：雷达 320 行、5 小节、站点线报 60 条、0 报错。
 - rae 运行记录：~/.reverse-api/runs（captures 含 HAR，未提交）；生成的客户端在 /tmp/rae-runs/scripts/<run_id>/，仅作参考，未直接搬进插件（插件用自己写的正则/JSON 解析器）。
+
+## 15. 两个巨型聚合页：rae 挖到接口了，但 robots.txt 明确禁止 /api/，不接
+
+- **AI羊毛站**（aiyangmaozhan.com，run bce502b40ed4）：rae 找到 `GET https://aiyangmaozhan.com/api/offers` → JSON 1080 条（generated_at + offers：id/title/vendor/type/benefit/access/official_urls/sources/status/deadline…；`limit` / `compact` 参数无效，整包 7.3MB 未压缩、约 1.68MB gzip）。但该站 `robots.txt`：`User-agent: * / Disallow: /api/ / Disallow: /admin` → 不接入。rae 该次结果 status=error（secret_in_output：生成的 recent.json 里站点数据含带凭据的 URL），但 client 与 README 已产出，仅供参考。
+- **X榜单**（xbangdan.com/intel/，run 30f80b5ca79c）：rae 找到 `GET https://xbangdan.com/api/welfare` → `{ok, items[200]}`，91KB JSON（id/title/summary/type/tag/url(X 帖)/claim_url/src_handle/deadline/posted_at/dead/live_at/views…），比 1.1MB HTML 轻得多；但 `robots.txt`：`Disallow: /api/ /admin/ /data.json /ai/data.json`（仅 Allow `/$`、`/index.html`、`/daily/`），并提示想稳定接入请用官方 MCP（7 天体验卡，https://xbangdan.com/mcp/）。Cloudflare 还会间歇 challenge（rae 那次 plain fetch 得 403，client 需 wreq-js）。→ 不绕过，不接入；如要程序化用，走它官方 MCP。
+- 结论：两家接口存在且更轻，但站点明确不允许自动化抓取 /api/，采了么不接、不绕过；想用走官方渠道。
