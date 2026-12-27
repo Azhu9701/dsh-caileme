@@ -107,3 +107,10 @@
 - `parseAihotHtml`（aihot.news/free-tokens，服务端渲染 HTML）：按 h2 分组（每天/每周/每月/其他福利）解析 57 个福利行，取 `ft-ttl` 标题、`ft-sub` 门槛说明、`ft-val` title 里的折算说明、「12月27日核实」核实日期与 `ft-go` 去领链接；已截止/卡册小节跳过。多数厂商域名已被其它来源先占（按域名去重），本次扫描 aihot 条目并入 0 条新渠道——去重是设计行为，不重复展示同一厂商。
 - `parseYangmaoRadar`（zaiji100.github.io/yangmao-radar/data.js，1.5MB `window.RADAR=`）：只取 c==='ai' 的 221 条线索（AI·API / AI·额度订阅 / AI·工具），链接多为 Linux.do/V2EX 帖子，因此放入「站点线报」而非雷达渠道。
 - 「站点线报」改为每源上限 20 条、总量 60：实测 羊毛雷达 20 / 线报酷 32 / aifree.dev 8。radar.scan() 总渠道 400 条，输入源 33 个。120 项测试通过。
+
+## 13. 0.12.4：AI 图鉴表格解析 + 三家 RSS 线报
+
+- `parseAitujianHtml`（aitujian.cn/free-ai-api.html，171 行 6 列表格：服务商/类型/免费额度/说明/有效期/入口）：解析成渠道，周期按「每天/每月/截至/限时/新人」推断；雷达新增 66 条（去重后），总数 476，输入源 34 个（主要外部源波动，本次 ok 29）。
+- 新增 RSS 线报源：气球 AI 导航（qwqqq.cn/feed.xml）、AI薅羊毛实测（blog.8ooc.cn/index.xml）、AI 羊毛情报站（aiyangmao.xyz/feed.xml），用通用 `parseRssLeads` 进「站点线报」。
+- 跳过：aihivetools、hao.itis.chat、cloudcredits.io（前端 JS 渲染 / 列表无外链）、hvoyai（表格无链接）；未接 aiyangmaozhan（8MB）、xbangdan（1.1MB）等大页面。
+- 122 项测试通过；隔离宿主实测 雷达 320 行、X 羊毛 5 小节、站点线报 60 条、0 报错。

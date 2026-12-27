@@ -310,7 +310,7 @@ export function createRadar({ fetch = globalThis.fetch, now = Date.now, translat
         ...domestic,
         ...aggregated,
         ...siteFeeds,
-      ]);
+      ], { limit: 600 });
       const opportunities = applyCategory(applyFreshness(await translateDescriptions(merged, translate), now()));
       return {
         scope: 'public_discovery_only',

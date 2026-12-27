@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSiteLeads, parseAifreeRss, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
+import { createSiteLeads, parseAifreeRss, parseRssLeads, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
 
 test('parseXianbaoku maps API items and drops unsafe urls / empty titles', () => {
   const items = parseXianbaoku({ code: 0, data: { items: [
@@ -43,7 +43,7 @@ test('createSiteLeads merges, dedupes by url, sorts by date, degrades and caches
   };
   const leads = createSiteLeads({ fetch, now: () => clock, ttl: 60_000 });
   const first = await leads.read();
-  assert.equal(first.sources.length, 5);
+  assert.equal(first.sources.length, 8);
   assert.ok(first.sources.every(s => s.status === 'ok'));
   assert.equal(first.items[0].title, '新线索');
   assert.equal(first.items.at(-1).title, '旧线索');
@@ -92,4 +92,16 @@ test('createSiteLeads caps each source so a busy source cannot crowd the others'
   assert.equal(new Set(leads.items.map(i => i.url)).size, leads.items.length);
   assert.ok(leads.items.some(i => i.title === '旧线报'));
   assert.equal(leads.items.at(-1).title, '旧线报');
+});
+
+test('parseRssLeads maps site RSS items to leads with prefix ids and Beijing dates', () => {
+  const xml = '<rss><channel><item><title>box by Simular 免费档 5,000 Credits</title><link>https://qwqqq.cn/tokens/simular-box</link><description><![CDATA[<p>免绑卡云端 Linux 桌面</p>]]></description><pubDate>Sun, 27 Dec 2026 02:54:47 +0000</pubDate><guid>simular-box</guid></item><item><title>无链接</title><description>x</description></item></channel></rss>';
+  const items = parseRssLeads(xml, { source: 'qwqqq', sourceName: '气球 AI 导航', prefix: 'qw' });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].id, 'qw-simular-box');
+  assert.equal(items[0].sourceName, '气球 AI 导航');
+  assert.equal(items[0].title, 'box by Simular 免费档 5,000 Credits');
+  assert.equal(items[0].summary, '免绑卡云端 Linux 桌面');
+  assert.equal(items[0].postedAt, '2026-12-27');
+  assert.equal(items[0].url, 'https://qwqqq.cn/tokens/simular-box');
 });

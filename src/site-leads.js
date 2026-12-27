@@ -1,5 +1,5 @@
 // 「站点线报」：把公开 RSS / JSON 线报源解析成统一形态，只作线索展示（标题、摘要、原帖链接），
-// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js。
+// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js、气球 AI 导航 / AI薅羊毛实测 / AI 羊毛情报站 RSS。
 
 import { parseRssItems, plainText } from './site-feeds.js';
 
@@ -102,12 +102,35 @@ export function parseYangmaoRadar(rawText) {
   return out;
 }
 
+
+/** 通用站点 RSS 线报：item.link 指向本站文章页。prefix 用于 id 与 source。 */
+export function parseRssLeads(xml, { source = 'rss', sourceName = '', prefix = source } = {}) {
+  const out = [];
+  for (const [i, item] of parseRssItems(xml).entries()) {
+    if (out.length >= 30) break;
+    const url = safeLink(item.link);
+    const title = text(item.title, 120);
+    if (!url || !title) continue;
+    out.push({
+      id: `${prefix}-${(item.guid || item.link || i).slice(0, 80)}`,
+      source, sourceName: sourceName || source, url, title,
+      summary: plainText(item.description, 200),
+      postedAt: dayOf(item.pubDate),
+      category: '',
+    });
+  }
+  return out;
+}
+
 export const LEAD_SOURCES = [
   xbSearch('免费额度', 'xianbaoku-quota'),
   xbSearch('免费 API', 'xianbaoku-api'),
   xbSearch('token 免费', 'xianbaoku-token'),
   { id: 'aifree', name: 'aifree.dev', url: 'https://aifree.dev/rss.xml', page: 'https://aifree.dev/', text: true, parse: parseAifreeRss },
   { id: 'yangmao-radar', name: '羊毛雷达', url: 'https://zaiji100.github.io/yangmao-radar/data.js', page: 'https://zaiji100.github.io/yangmao-radar/', text: true, parse: parseYangmaoRadar, maxBytes: 3 * 1024 * 1024 },
+  { id: 'qwqqq', name: '气球 AI 导航', url: 'https://qwqqq.cn/feed.xml', page: 'https://qwqqq.cn/tokens', text: true, parse: xml => parseRssLeads(xml, { source: 'qwqqq', sourceName: '气球 AI 导航', prefix: 'qw' }) },
+  { id: '8ooc', name: 'AI薅羊毛实测', url: 'https://blog.8ooc.cn/index.xml', page: 'https://blog.8ooc.cn/', text: true, parse: xml => parseRssLeads(xml, { source: '8ooc', sourceName: 'AI薅羊毛实测', prefix: 'bo' }) },
+  { id: 'aiyangmao', name: 'AI 羊毛情报站', url: 'https://aiyangmao.xyz/feed.xml', page: 'https://aiyangmao.xyz/', text: true, parse: xml => parseRssLeads(xml, { source: 'aiyangmao', sourceName: 'AI 羊毛情报站', prefix: 'aym' }) },
 ];
 
 /** 带 TTL 缓存的线报读取器（不让每次面板刷新都去拉外部站）。 */

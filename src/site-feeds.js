@@ -8,6 +8,7 @@
 //   tokenmost.com/rss.xml                  → TokenMost 情报 RSS（每条链到外部厂商页面）
 //   linux.do/c/welfare/36.rss              → LINUX DO 福利版 RSS（正文里的外部领取链接，没有就跳过）
 //   aihot.news/free-tokens                → AIHOT Token 羊毛页（HTML，57 个福利行，按每天/每周/每月/其他分组）
+//   aitujian.cn/free-ai-api.html          → AI 图鉴免费 AI API 额度总表（HTML 表格，171 行）
 // 都是免登录公开接口；解析失败只标 unavailable，不影响其它来源。
 
 import { claimUrl, plainLabel } from './sanitize.js';
@@ -275,6 +276,35 @@ export function parseAihotHtml(html) {
   return out;
 }
 
+
+/** AI 图鉴「免费 AI API 额度总表」：HTML 表格，列为 服务商 / 类型 / 免费额度 / 说明 / 有效期 / 入口。 */
+export function parseAitujianHtml(html) {
+  const out = [];
+  const rows = [...String(html ?? '').matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(m => m[1]).filter(row => /<td/i.test(row));
+  for (const [i, row] of rows.entries()) {
+    if (out.length >= 180) break;
+    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(m => m[1]);
+    if (cells.length < 6) continue;
+    const vendor = stripTags(cells[0]);
+    const kind = stripTags(cells[1]);
+    const quota = stripTags(cells[2]);
+    const note = stripTags(cells[3]);
+    const validity = stripTags(cells[4]);
+    const link = decodeXml((cells[5].match(/<a[^>]+href="(https?:\/\/[^"]+)"/i) || [])[1] || '');
+    const claim = link ? cleanClaim(link) : null;
+    if (!vendor || !claim) continue;
+    const description = plainText([kind, quota, note, validity].filter(Boolean).join(' · '), 240);
+    const cycle = /每天|每日/.test(`${quota} ${note}`) ? 'day'
+      : /每月/.test(`${quota} ${note}`) ? 'month'
+      : /截至|限时|新人|新用户|体验包|限免/.test(`${quota} ${validity} ${note}`) ? 'limited' : 'other';
+    out.push(baseEntry({
+      id: `atj-${i}`, vendor: plainLabel(vendor, 48) || plainText(vendor, 40), description, cycle, claim,
+      evidence: ['https://aitujian.cn/free-ai-api.html'],
+    }));
+  }
+  return out;
+}
+
 export const SITE_FEED_SOURCES = [
   { id: 'token-fbi', url: 'https://token-fbi.com/data.json', page: 'https://token-fbi.com/', parse: parseTokenFbi },
   { id: 'aifactbase', url: 'https://aifactbase.com/data/quota.json', page: 'https://aifactbase.com/free-credits/', parse: parseAifactbase },
@@ -282,6 +312,7 @@ export const SITE_FEED_SOURCES = [
   { id: 'tokenmost', url: 'https://tokenmost.com/rss.xml', page: 'https://tokenmost.com/', parse: parseTokenMostRss, text: true },
   { id: 'linuxdo', url: 'https://linux.do/c/welfare/36.rss', page: 'https://linux.do/c/welfare/36', parse: parseLinuxDoRss, text: true },
   { id: 'aihot', url: 'https://aihot.news/free-tokens', page: 'https://aihot.news/free-tokens', parse: parseAihotHtml, text: true },
+  { id: 'aitujian', url: 'https://aitujian.cn/free-ai-api.html', page: 'https://aitujian.cn/free-ai-api.html', parse: parseAitujianHtml, text: true },
 ];
 
 export async function readSiteFeeds({ fetch = globalThis.fetch, now = Date.now, sources = SITE_FEED_SOURCES } = {}) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAifactbase, parseAihotHtml, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
+import { parseAifactbase, parseAihotHtml, parseAitujianHtml, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
 
 test('parseTokenFbi maps items and drops entries without a safe claim link', () => {
   const entries = parseTokenFbi({ last_updated: '2026-12-27', items: [
@@ -123,7 +123,7 @@ test('readSiteFeeds includes tokenmost and linuxdo sources and degrades individu
   assert.equal(byId['tokenmost'].status, 'ok');
   assert.equal(byId['tokenmost'].entries.length, 0);
   assert.equal(byId['linuxdo'].status, 'unavailable');
-  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'aihot', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
+  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'aihot', 'aitujian', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
 });
 
 test('parseAihotHtml reads grouped rows, verified date and claim link, skipping closed sections', () => {
@@ -148,4 +148,25 @@ test('parseAihotHtml reads grouped rows, verified date and claim link, skipping 
   assert.equal(month.catalog.verifiedAt, '2026-12-26');
   assert.equal(other.catalog.cycle, 'other');
   assert.equal(entries.some(e => /已经结束/.test(e.catalog.vendor)), false);
+});
+
+test('parseAitujianHtml reads the 6-column table, skips rows without https link, maps cycle', () => {
+  const tr = (cells) => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+  const html = `<table><tr><th>服务商</th><th>类型</th><th>免费额度</th><th>说明</th><th>有效期</th><th>入口</th></tr>`
+    + tr(['<b>腾讯混元</b>', 'api', '腾讯混元新人免费体验包（截至 2026-12-31）', '新用户可领', '新用户有效', '<a href="https://cloud.tencent.com/product/hunyuan" rel="nofollow">前往</a>'])
+    + tr(['<b>某平台</b>', 'api', '每天签到领 100 积分', '每日可领', '长期', '<a href="https://x.dev/daily">前往</a>'])
+    + tr(['<b>坏行</b>', 'api', '无链接', 'x', '长期', '没有链接'])
+    + '</table>';
+  const entries = parseAitujianHtml(html);
+  assert.equal(entries.length, 2);
+  const [a, b] = entries;
+  assert.equal(a.id, 'atj-0');
+  assert.equal(a.catalog.vendor, '腾讯混元');
+  assert.equal(a.catalog.cycle, 'limited');
+  assert.match(a.catalog.description, /腾讯混元新人免费体验包/);
+  assert.match(a.catalog.description, /新用户可领/);
+  assert.equal(a.claimUrl, 'https://cloud.tencent.com/product/hunyuan');
+  assert.equal(a.catalog.verifiedAt, undefined);
+  assert.deepEqual(a.evidenceUrls, ['https://aitujian.cn/free-ai-api.html']);
+  assert.equal(b.catalog.cycle, 'day');
 });
