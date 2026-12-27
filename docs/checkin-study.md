@@ -28,7 +28,7 @@
 - 时间：`settings.checkinAt`（默认 00:00 北京时间），失败退避、按账号开关（`checkinOff`）、插件开关（`pluginCheckins`）；
 - 结果落盘在 `~/.config/magpie/`：`plugin-checkin.json`（插件型，含 `past` 历史）、`<vendor>-checkin.json`（内置型）、`codearts-checkins.json`。
 
-所以采了么**不重复造签到引擎**：自动签到交给 magpie；采了么只读它的结果做展示。
+所以 0.10.0 的采了么**不重复造签到引擎**：自动签到交给 magpie；采了么只读它的结果做展示。0.10.1 起另有桌面端自带签到，见第 5 节。
 
 ## 3. 采了么的落地（0.10.0）
 
@@ -37,10 +37,11 @@
 - 顶部「今日账本」加一项 `4/7 签到`，不打开签到页也能看到。
 - 隔离宿主实测：7 张卡，CodeArts 已签 +100（2 个账号）、WorkBuddy 已签 +100（连续 64 天）、Trae CN 已签 +50、AtomCode 今日无需再领，0 个页面错误。
 
-## 4. 没做的
+## 4. 没做的（0.10.0 当时）
 
 - 不在采了么里读本机 App 的 Cookies/token，不自动发 claim 请求；
 - 不提供「立即签到」按钮：magpie 桌面版的签到 API 只在它自己的进程/`magpie web` 里，CLI 目前只有 `magpie accounts checkin`（仅 WorkBuddy）；真要做得让用户去 magpie 设置里点，或走 `magpie web` 的带 key 接口。
+- 以上两条在 0.10.1 起已改变：桌面端自带签到会读取本机 App 登录态并提交签到请求，见第 5 节。手机扩展仍只读公开福利。
 
 ## 5. 0.10.1：自带签到 + 新用户引导（不再依赖 magpie）
 

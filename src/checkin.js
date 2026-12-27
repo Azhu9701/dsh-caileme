@@ -5,7 +5,8 @@
 //   plugin-checkin.json      插件型服务（codearts / trae-cn / workbuddy / atomcode / qoder-cn / teleagent …）
 //   <vendor>-checkin.json    内置型服务（workbuddy / trae / minimax / qoder / relay）
 //   settings.json            签到时间 checkinAt、pluginCheckins 开关
-// 采了么只读这些结果做展示：不读登录凭据、不发签到请求、不触发 magpie 的任何动作。
+// 本模块只读这些结果做展示：不读登录凭据、不发签到请求、不触发 magpie 的任何动作。
+// 桌面端自带签到在 src/checkin-engine.js，会读取本机 App 登录态并向对应官方域名提交请求。
 // 结果里的 outcome 来自 magpie：claimed 已领到 / done 今日无需再领 / ineligible 不符合条件 / failed 失败。
 
 import { readFile, readdir } from 'node:fs/promises';
