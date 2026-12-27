@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSiteLeads, parseAifreeRss, parseHaoItisJson, parseRssLeads, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
+import { createSiteLeads, parseAifreeRss, parseAiyangmaozhanHtml, parseHaoItisJson, parseRssLeads, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
 
 test('parseXianbaoku maps API items and drops unsafe urls / empty titles', () => {
   const items = parseXianbaoku({ code: 0, data: { items: [
@@ -40,12 +40,13 @@ test('createSiteLeads merges, dedupes by url, sorts by date, degrades and caches
     ] } }), { status: 200 });
     if (url.includes('hao.itis.chat')) return Response.json({ deals: [] });
     if (url.includes('cloudcredits.io')) return new Response('<html></html>', { status: 200 });
+    if (url.includes('aiyangmaozhan.com')) return new Response('<html></html>', { status: 200 });
     if (failAifree) return new Response('down', { status: 500 });
     return new Response('<rss><channel><item><title>新线索</title><link>https://aifree.dev/news/x</link><description>d</description><pubDate>Sun, 27 Dec 2026 08:00:00 +0000</pubDate><guid>x</guid></item></channel></rss>', { status: 200 });
   };
   const leads = createSiteLeads({ fetch, now: () => clock, ttl: 60_000 });
   const first = await leads.read();
-  assert.equal(first.sources.length, 10);
+  assert.equal(first.sources.length, 11);
   assert.ok(first.sources.every(s => s.status === 'ok'));
   assert.equal(first.items[0].title, '重复线索');
   assert.ok(first.items.some(item => item.title === '新线索'));
@@ -127,4 +128,29 @@ test('parseHaoItisJson keeps AI/freetoken/cloud, drops ended/expired and bad url
   assert.match(items[1].summary, /门槛：新用户/);
   assert.equal(items[1].postedAt, '2026-11-09');
   assert.equal(items[1].url, 'https://www.tgjai.cn/article/free-ai-quota-20261109.html');
+});
+
+test('parseAiyangmaozhanHtml reads homepage cards: title, vendor line, amount, status, 上架 date (Beijing)', () => {
+  const card = (slug, d, n, s, amt, st) => `<a class="row" href="/offer/${slug}" data-id="${slug}"><div class="when"><div class="d">${d}</div><div class="t">20:02 上架</div></div><div class="offer-identity"><div class="what"><div class="n"><span>${n}</span></div><div class="s">${s}</div></div></div><div class="amt">${amt}</div><div class="st"><span class="dot"></span><span class="status-text">${st}</span></div></a>`;
+  const html = '<main><section class="group"><h2>精选热点攻略</h2><div class="rows">'
+    + card('openhands-100-credits', '12月23日', 'OpenHands：申请送 $100 AI 编程额度', 'OpenHands（micro1 收购后推出） · 开发者 · 在官方页提交申请', '$100', '可以领')
+    + card('qiniu-1e8', '12月20日', '七牛云：每日领 1 亿 Token', '七牛云 · 开发者 · 实名', '1亿', '还剩 6 天')
+    + '</div></section></main>';
+  const now = Date.parse('2026-12-28T00:00:00+08:00');
+  const items = parseAiyangmaozhanHtml(html, now);
+  assert.equal(items.length, 2);
+  const [a, b] = items;
+  assert.equal(a.id, 'aymz-openhands-100-credits');
+  assert.equal(a.sourceName, 'AI羊毛站');
+  assert.equal(a.title, 'OpenHands：申请送 $100 AI 编程额度');
+  assert.equal(a.url, 'https://aiyangmaozhan.com/offer/openhands-100-credits');
+  assert.equal(a.postedAt, '2026-12-23');
+  assert.equal(a.category, '可以领');
+  assert.match(a.summary, /OpenHands（micro1 收购后推出）/);
+  assert.match(a.summary, /额度：\$100/);
+  assert.match(a.summary, /状态：可以领/);
+  assert.equal(b.postedAt, '2026-12-20');
+  const jan = parseAiyangmaozhanHtml(card('x', '1月5日', 'X 福利', 'x', '1', '可以领'), Date.parse('2026-12-28T00:00:00+08:00'));
+  assert.equal(jan[0].postedAt, '2026-01-05');
+  assert.equal(parseAiyangmaozhanHtml('<html></html>', now).length, 0);
 });

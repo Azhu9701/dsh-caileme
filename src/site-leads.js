@@ -1,5 +1,5 @@
 // 「站点线报」：把公开 RSS / JSON 线报源解析成统一形态，只作线索展示（标题、摘要、原帖链接），
-// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js、气球 AI 导航 / AI薅羊毛实测 / AI 羊毛情报站 RSS、AI薅羊毛日报 data.json、CloudCredits /deals。
+// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js、气球 AI 导航 / AI薅羊毛实测 / AI 羊毛情报站 RSS、AI薅羊毛日报 data.json、CloudCredits /deals、AI羊毛站首页卡片。
 
 import { parseRssItems, plainText, stripTags } from './site-feeds.js';
 
@@ -176,6 +176,47 @@ export function parseCloudCreditsHtml(html) {
   return out;
 }
 
+
+/**
+ * AI羊毛站（aiyangmaozhan.com）首页卡片：robots 禁止 /api/，但首页（允许抓）把 1074 条福利
+ * 服务端渲染成 `<a class="row" href="/offer/<slug>" data-id>`，卡内有 上架日期、标题、
+ * 「厂商 · 人群 · 门槛」副行、额度（amt）、状态（可以领 / 还剩 N 天）。厂商官方链接只在
+ * 详情页点击时才从被禁的 /api/ 取，所以这里只做线索：链接指到站内详情页。
+ */
+export function parseAiyangmaozhanHtml(html, nowMs = Date.now()) {
+  const raw = String(html ?? '');
+  const anchors = [...raw.matchAll(/<a class="row" href="(\/offer\/[^"]+)"[^>]*>/g)];
+  const year = new Date(nowMs + 8 * 3_600_000).getUTCFullYear();
+  const out = [];
+  for (let i = 0; i < anchors.length; i += 1) {
+    if (out.length >= 60) break;
+    const chunk = raw.slice(anchors[i].index, i + 1 < anchors.length ? anchors[i + 1].index : Math.min(raw.length, anchors[i].index + 3000));
+    const title = text(stripTags((chunk.match(/<div class="n"><span>([\s\S]*?)<\/span>/) || [])[1] || ''), 120);
+    const sub = stripTags((chunk.match(/<div class="s">([\s\S]*?)<\/div>/) || [])[1] || '').replace(/\s+/g, ' ').trim();
+    const amt = stripTags((chunk.match(/<div class="amt">([\s\S]*?)<\/div>/) || [])[1] || '').trim();
+    const status = stripTags((chunk.match(/<span class="status-text">([\s\S]*?)<\/span>/) || [])[1] || '').trim();
+    if (!title) continue;
+    const slug = anchors[i][1].split('/').pop() || String(i);
+    let postedAt = '';
+    const dayMatch = chunk.match(/<div class="d">(\d{1,2})月(\d{1,2})日<\/div>/);
+    if (dayMatch) {
+      const mm = dayMatch[1];
+      const dd = dayMatch[2];
+      let y = year;
+      const parsed = Date.parse(`${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}T12:00:00+08:00`);
+      if (Number.isFinite(parsed) && parsed > nowMs + 36 * 3_600_000) y -= 1;
+      postedAt = `${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    }
+    out.push({
+      id: `aymz-${slug.slice(0, 60)}`,
+      source: 'aymz', sourceName: 'AI羊毛站', url: `https://aiyangmaozhan.com/offer/${slug}`,
+      title, summary: text([sub, amt ? `额度：${amt}` : '', status ? `状态：${status}` : ''].filter(Boolean).join(' · '), 200),
+      postedAt, category: status ? status.slice(0, 20) : '',
+    });
+  }
+  return out;
+}
+
 export const LEAD_SOURCES = [
   xbSearch('免费额度', 'xianbaoku-quota'),
   xbSearch('免费 API', 'xianbaoku-api'),
@@ -187,6 +228,7 @@ export const LEAD_SOURCES = [
   { id: 'aiyangmao', name: 'AI 羊毛情报站', url: 'https://aiyangmao.xyz/feed.xml', page: 'https://aiyangmao.xyz/', text: true, parse: xml => parseRssLeads(xml, { source: 'aiyangmao', sourceName: 'AI 羊毛情报站', prefix: 'aym' }) },
   { id: 'hao-itis', name: 'AI薅羊毛日报', url: 'https://hao.itis.chat/data.json', page: 'https://hao.itis.chat/', text: false, parse: parseHaoItisJson },
   { id: 'cloudcredits', name: 'CloudCredits', url: 'https://cloudcredits.io/deals', page: 'https://cloudcredits.io/', text: true, parse: parseCloudCreditsHtml, maxBytes: 3 * 1024 * 1024 },
+  { id: 'aymz', name: 'AI羊毛站', url: 'https://aiyangmaozhan.com/', page: 'https://aiyangmaozhan.com/', text: true, parse: parseAiyangmaozhanHtml, maxBytes: 9 * 1024 * 1024, timeoutMs: 25_000 },
 ];
 
 /** 带 TTL 缓存的线报读取器（不让每次面板刷新都去拉外部站）。 */
@@ -235,7 +277,7 @@ export function createSiteLeads({ fetch = globalThis.fetch, now = Date.now, ttl 
     };
   }
   async function readBody(fetchImpl, source) {
-    const res = await fetchImpl(source.url, { headers: { 'user-agent': UA, accept: source.text ? 'application/rss+xml, application/xml, text/xml, */*' : 'application/json' }, redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10_000) });
+    const res = await fetchImpl(source.url, { headers: { 'user-agent': UA, accept: source.text ? 'application/rss+xml, application/xml, text/xml, */*' : 'application/json' }, redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(source.timeoutMs ?? 10_000) });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const body = await res.text();
     if (body.length > (source.maxBytes ?? 2 * 1024 * 1024)) throw new Error('too large');
