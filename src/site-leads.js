@@ -1,7 +1,7 @@
 // 「站点线报」：把公开 RSS / JSON 线报源解析成统一形态，只作线索展示（标题、摘要、原帖链接），
-// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js、气球 AI 导航 / AI薅羊毛实测 / AI 羊毛情报站 RSS。
+// 不进雷达渠道、不改变资格/到账口径。当前接入：线报酷关键词搜索、aifree.dev RSS、羊毛雷达 data.js、气球 AI 导航 / AI薅羊毛实测 / AI 羊毛情报站 RSS、AI薅羊毛日报 data.json、CloudCredits /deals。
 
-import { parseRssItems, plainText } from './site-feeds.js';
+import { parseRssItems, plainText, stripTags } from './site-feeds.js';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
 const CONTROL = /[\u0000-\u001f\u007f]/;
@@ -122,6 +122,60 @@ export function parseRssLeads(xml, { source = 'rss', sourceName = '', prefix = s
   return out;
 }
 
+
+/**
+ * AI薅羊毛日报（hao.itis.chat/data.json）：公开 feed，deals 807 条，字段 id/title/benefit/category/
+ * subcategory/deadline/discoveredAt/eligibility/sourceUrl/status。只留 AI/免费Token/云类且未过期的。
+ */
+export function parseHaoItisJson(json, nowMs = Date.now()) {
+  const list = Array.isArray(json?.deals) ? json.deals : [];
+  const out = [];
+  const cats = new Set(['freetoken', 'ai', 'cloud']);
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    if (!cats.has(String(item.category ?? ''))) continue;
+    const status = String(item.status ?? '');
+    if (/结束|过期|失效/.test(status)) continue;
+    if (item.deadline && Number.isFinite(Date.parse(item.deadline)) && Date.parse(item.deadline) < nowMs) continue;
+    const url = safeLink(item.sourceUrl);
+    const title = text(item.title, 120);
+    if (!url || !title) continue;
+    out.push({
+      id: `haoi-${item.id ?? out.length}`,
+      source: 'hao-itis', sourceName: 'AI薅羊毛日报', url, title,
+      summary: text([item.benefit, item.eligibility ? `门槛：${item.eligibility}` : ''].filter(Boolean).join(' · '), 200),
+      postedAt: dayOf(item.discoveredAt),
+      category: text(item.subcategory ?? '', 20),
+    });
+  }
+  out.sort((a, b) => (b.postedAt || '').localeCompare(a.postedAt || ''));
+  return out.slice(0, 40);
+}
+
+
+/** CloudCredits.io /deals（Astro 静态 HTML）：程序卡 = <a href="/providers/{p}/programs/{slug}">，卡内有 h4 标题、首个 p 摘要、span 状态与标签。 */
+export function parseCloudCreditsHtml(html) {
+  const raw = String(html ?? '');
+  const anchors = [...raw.matchAll(/<a href="(\/providers\/[^"]+\/programs\/[^"]+)"[^>]*>/g)];
+  const out = [];
+  for (let i = 0; i < anchors.length; i += 1) {
+    if (out.length >= 30) break;
+    const chunk = raw.slice(anchors[i].index, i + 1 < anchors.length ? anchors[i + 1].index : Math.min(raw.length, anchors[i].index + 12000));
+    const href = anchors[i][1];
+    const title = text(stripTags((chunk.match(/<h4[^>]*>([\s\S]*?)<\/h4>/) || [])[1] || ''), 120);
+    const ps = [...chunk.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(m => stripTags(m[1])).filter(Boolean);
+    const spans = [...chunk.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map(m => stripTags(m[1])).filter(Boolean);
+    if (spans[0] && !/^active$/i.test(spans[0])) continue;
+    if (!title) continue;
+    const slug = href.split('/').filter(Boolean).pop() || String(i);
+    out.push({
+      id: `cc-${slug}`, source: 'cloudcredits', sourceName: 'CloudCredits', url: `https://cloudcredits.io${href}`,
+      title, summary: text(ps[0] ?? '', 200), postedAt: '', category: spans.slice(1, 3).join(', ') || '',
+    });
+  }
+  return out;
+}
+
 export const LEAD_SOURCES = [
   xbSearch('免费额度', 'xianbaoku-quota'),
   xbSearch('免费 API', 'xianbaoku-api'),
@@ -131,6 +185,8 @@ export const LEAD_SOURCES = [
   { id: 'qwqqq', name: '气球 AI 导航', url: 'https://qwqqq.cn/feed.xml', page: 'https://qwqqq.cn/tokens', text: true, parse: xml => parseRssLeads(xml, { source: 'qwqqq', sourceName: '气球 AI 导航', prefix: 'qw' }) },
   { id: '8ooc', name: 'AI薅羊毛实测', url: 'https://blog.8ooc.cn/index.xml', page: 'https://blog.8ooc.cn/', text: true, parse: xml => parseRssLeads(xml, { source: '8ooc', sourceName: 'AI薅羊毛实测', prefix: 'bo' }) },
   { id: 'aiyangmao', name: 'AI 羊毛情报站', url: 'https://aiyangmao.xyz/feed.xml', page: 'https://aiyangmao.xyz/', text: true, parse: xml => parseRssLeads(xml, { source: 'aiyangmao', sourceName: 'AI 羊毛情报站', prefix: 'aym' }) },
+  { id: 'hao-itis', name: 'AI薅羊毛日报', url: 'https://hao.itis.chat/data.json', page: 'https://hao.itis.chat/', text: false, parse: parseHaoItisJson },
+  { id: 'cloudcredits', name: 'CloudCredits', url: 'https://cloudcredits.io/deals', page: 'https://cloudcredits.io/', text: true, parse: parseCloudCreditsHtml, maxBytes: 3 * 1024 * 1024 },
 ];
 
 /** 带 TTL 缓存的线报读取器（不让每次面板刷新都去拉外部站）。 */
@@ -148,20 +204,30 @@ export function createSiteLeads({ fetch = globalThis.fetch, now = Date.now, ttl 
         return { source, status: 'unavailable', items: [] };
       }
     }));
+    // 各源内部按日期倒序，合并时轮流从每个源取一条（round-robin），每源最多 perSource 条、url 去重：
+    // 这样更新勤的源不会把其它源挤出前 60，没有发布日期的源（如 CloudCredits 目录）也能出现。
+    const lists = results.map(r => [...r.items].sort((a, b) => (b.postedAt || '').localeCompare(a.postedAt || '')));
+    const cursors = lists.map(() => 0);
+    const keptPerSource = lists.map(() => 0);
     const seen = new Set();
     const merged = [];
-    for (const result of results) {
-      // 每个源最多 perSource 条，避免更新最勤的一家把其它源挤出列表。
-      let kept = 0;
-      for (const item of result.items) {
-        if (kept >= perSource) break;
-        if (seen.has(item.url)) continue;
+    for (let round = 0; merged.length < limit; round += 1) {
+      let progressed = false;
+      for (let s = 0; s < lists.length; s += 1) {
+        if (keptPerSource[s] >= perSource) continue;
+        const list = lists[s];
+        while (cursors[s] < list.length && seen.has(list[cursors[s]].url)) cursors[s] += 1;
+        if (cursors[s] >= list.length) continue;
+        const item = list[cursors[s]];
+        cursors[s] += 1;
         seen.add(item.url);
         merged.push(item);
-        kept += 1;
+        keptPerSource[s] += 1;
+        progressed = true;
+        if (merged.length >= limit) break;
       }
+      if (!progressed) break;
     }
-    merged.sort((a, b) => (b.postedAt || '').localeCompare(a.postedAt || ''));
     return {
       observedAt: new Date(now()).toISOString(),
       sources: results.map(r => ({ id: r.source.id, name: r.source.name, url: r.source.page, status: r.status })),

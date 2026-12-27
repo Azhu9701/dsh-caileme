@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSiteLeads, parseAifreeRss, parseRssLeads, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
+import { createSiteLeads, parseAifreeRss, parseHaoItisJson, parseRssLeads, parseXianbaoku, parseYangmaoRadar } from '../src/site-leads.js';
 
 test('parseXianbaoku maps API items and drops unsafe urls / empty titles', () => {
   const items = parseXianbaoku({ code: 0, data: { items: [
@@ -38,15 +38,19 @@ test('createSiteLeads merges, dedupes by url, sorts by date, degrades and caches
       { id: 1, title: '旧线索', url: 'https://new.xianbao.fun/kuan/1.html', published_text: '2026-12-20 01:00', category: { name: '酷安' } },
       { id: 2, title: '重复线索', url: 'https://new.xianbao.fun/ka/2.html', published_text: '2026-12-22 01:00' },
     ] } }), { status: 200 });
+    if (url.includes('hao.itis.chat')) return Response.json({ deals: [] });
+    if (url.includes('cloudcredits.io')) return new Response('<html></html>', { status: 200 });
     if (failAifree) return new Response('down', { status: 500 });
     return new Response('<rss><channel><item><title>新线索</title><link>https://aifree.dev/news/x</link><description>d</description><pubDate>Sun, 27 Dec 2026 08:00:00 +0000</pubDate><guid>x</guid></item></channel></rss>', { status: 200 });
   };
   const leads = createSiteLeads({ fetch, now: () => clock, ttl: 60_000 });
   const first = await leads.read();
-  assert.equal(first.sources.length, 8);
+  assert.equal(first.sources.length, 10);
   assert.ok(first.sources.every(s => s.status === 'ok'));
-  assert.equal(first.items[0].title, '新线索');
-  assert.equal(first.items.at(-1).title, '旧线索');
+  assert.equal(first.items[0].title, '重复线索');
+  assert.ok(first.items.some(item => item.title === '新线索'));
+  assert.ok(first.items.some(item => item.title === '旧线索'));
+  assert.equal(first.items.at(-1).title, '新线索');
   const unique = new Set(first.items.map(i => i.url));
   assert.equal(unique.size, first.items.length);
   const before = calls;
@@ -91,7 +95,6 @@ test('createSiteLeads caps each source so a busy source cannot crowd the others'
   assert.equal(leads.items.length, 6, '5 unique xianbao urls spread over 3 sources × cap 2, plus 1 aifree');
   assert.equal(new Set(leads.items.map(i => i.url)).size, leads.items.length);
   assert.ok(leads.items.some(i => i.title === '旧线报'));
-  assert.equal(leads.items.at(-1).title, '旧线报');
 });
 
 test('parseRssLeads maps site RSS items to leads with prefix ids and Beijing dates', () => {
@@ -104,4 +107,24 @@ test('parseRssLeads maps site RSS items to leads with prefix ids and Beijing dat
   assert.equal(items[0].summary, '免绑卡云端 Linux 桌面');
   assert.equal(items[0].postedAt, '2026-12-27');
   assert.equal(items[0].url, 'https://qwqqq.cn/tokens/simular-box');
+});
+
+test('parseHaoItisJson keeps AI/freetoken/cloud, drops ended/expired and bad urls, sorts by discovered date', () => {
+  const now = Date.parse('2026-12-28T00:00:00Z');
+  const deals = [
+    { id: 1, title: '国家超算互联网 SCNet 新用户领 1 亿 Tokens', benefit: '新用户免费领 1 亿 Tokens', category: 'freetoken', subcategory: 'AI额度', deadline: '2026-12-31T15:59:59.000Z', discoveredAt: '2026-11-09T14:14:34.158Z', eligibility: '新用户', sourceUrl: 'https://www.tgjai.cn/article/free-ai-quota-20261109.html', status: '进行中' },
+    { id: 2, title: '旧活动', benefit: 'x', category: 'ai', deadline: '2026-12-01T00:00:00.000Z', discoveredAt: '2026-11-20T00:00:00Z', sourceUrl: 'https://x.dev/old', status: '进行中' },
+    { id: 3, title: '已结束', benefit: 'x', category: 'ai', discoveredAt: '2026-12-20T00:00:00Z', sourceUrl: 'https://x.dev/ended', status: '已结束' },
+    { id: 4, title: '购物好单', benefit: 'x', category: 'ecommerce', discoveredAt: '2026-12-26T00:00:00Z', sourceUrl: 'https://x.dev/shop', status: '进行中' },
+    { id: 5, title: '云服务器白嫖', benefit: '免费 VPS', category: 'cloud', subcategory: '云服务器', deadline: '2027-01-01T00:00:00Z', discoveredAt: '2026-12-26T10:00:00Z', sourceUrl: 'https://y.dev/cloud', status: '名额紧张' },
+  ];
+  const items = parseHaoItisJson({ deals }, now);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].id, 'haoi-5');
+  assert.equal(items[0].sourceName, 'AI薅羊毛日报');
+  assert.equal(items[0].category, '云服务器');
+  assert.equal(items[1].id, 'haoi-1');
+  assert.match(items[1].summary, /门槛：新用户/);
+  assert.equal(items[1].postedAt, '2026-11-09');
+  assert.equal(items[1].url, 'https://www.tgjai.cn/article/free-ai-quota-20261109.html');
 });

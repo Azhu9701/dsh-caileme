@@ -9,6 +9,8 @@
 //   linux.do/c/welfare/36.rss              → LINUX DO 福利版 RSS（正文里的外部领取链接，没有就跳过）
 //   aihot.news/free-tokens                → AIHOT Token 羊毛页（HTML，57 个福利行，按每天/每周/每月/其他分组）
 //   aitujian.cn/free-ai-api.html          → AI 图鉴免费 AI API 额度总表（HTML 表格，171 行）
+//   aihivetools.com                       → AI Hive 羊毛站（首页内嵌 <script id="data"> JSON，222 条 deals）
+//   hvoyai.com/__free-token-catalog       → 禾维 AI 免费额度目录（JSON，151 条，带链接与采集日期）
 // 都是免登录公开接口；解析失败只标 unavailable，不影响其它来源。
 
 import { claimUrl, plainLabel } from './sanitize.js';
@@ -160,7 +162,7 @@ function decodeXml(text) {
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
     .replace(/&([a-z]+);/gi, (m, name) => ENTITIES[name.toLowerCase()] ?? m);
 }
-function stripTags(html) {
+export function stripTags(html) {
   return decodeXml(String(html ?? '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 // 描述文本要进 catalog.description：plainLabel 会拒收带 URL 的长文本，这里先把链接去掉再截断。
@@ -305,6 +307,79 @@ export function parseAitujianHtml(html) {
   return out;
 }
 
+
+/**
+ * AI Hive 羊毛站：首页 SSR 里内嵌 `<script id="data">{now,deals:[...]}</script>`，
+ * 每条 deal 有 status.key（active / longterm / ended / invalid）、flag、dealType、benefit、summary、
+ * claimUrl / productUrl、end.date、verifiedAt。只收 active + longterm 且 flag=none 的条目。
+ */
+export function parseAihiveHtml(html) {
+  const m = /<script[^>]+id="data"[^>]*>([\s\S]*?)<\/script>/i.exec(String(html ?? ''));
+  if (!m) return [];
+  let data;
+  try { data = JSON.parse(m[1]); } catch { return []; }
+  const deals = Array.isArray(data?.deals) ? data.deals : [];
+  const kept = deals.filter(d => d && ['active', 'longterm'].includes(d.status?.key) && (d.flag ?? 'none') === 'none');
+  // 限时但还活着的排前面，长期免费套餐放后面。
+  kept.sort((a, b) => Number(b.status?.key === 'active') - Number(a.status?.key === 'active'));
+  const out = [];
+  for (const d of kept) {
+    if (out.length >= 150) break;
+    const claim = cleanClaim(d.claimUrl) ?? cleanClaim(d.productUrl);
+    const title = plainText(d.title ?? '', 80);
+    if (!claim || !title) continue;
+    const vendor = plainLabel(String(d.productName ?? ''), 48) || plainText(d.productName ?? title, 40);
+    const end = d.end && /^\d{4}-\d{2}-\d{2}$/.test(String(d.end.date ?? '')) ? d.end.date : null;
+    const textAll = `${d.benefit ?? ''} ${d.summary ?? ''} ${d.dealType ?? ''}`;
+    const cycle = end || /限时|折扣/.test(String(d.dealType ?? '')) ? 'limited'
+      : /每天|每日/.test(textAll) ? 'day' : /每月/.test(textAll) ? 'month' : 'other';
+    const description = plainText([d.dealType, d.benefit, d.summary].filter(Boolean).join(' · '), 240) || title;
+    const slug = typeof d.slug === 'string' && /^[a-z0-9-]{1,60}$/i.test(d.slug) ? d.slug : (typeof d.id === 'string' || typeof d.id === 'number' ? String(d.id).replace(/[^a-z0-9-]/gi, '').slice(0, 40) : String(out.length));
+    const product = safeHttp(d.productUrl);
+    out.push({
+      ...baseEntry({
+        id: `aihive-${slug}`,
+        vendor,
+        description,
+        cycle,
+        claim,
+        evidence: ['https://www.aihivetools.com/', product],
+        verifiedAt: /^\d{4}-\d{2}-\d{2}$/.test(String(d.verifiedAt ?? '')) ? d.verifiedAt : undefined,
+      }),
+      ...(end ? { catalog: { vendor, description, models: [], cycle, ...(end ? { endsOn: end } : {}), ...(d.verifiedAt ? { verifiedAt: String(d.verifiedAt) } : {}) } } : {}),
+    });
+  }
+  return out;
+}
+
+
+/** 禾维 AI 免费额度目录：GET https://www.hvoyai.com/__free-token-catalog → {total, categories, items:[{categorySlug,name,quota,scope,conditions,collectedOn,links:[{label,url}]}]} */
+export function parseHvoyCatalog(json) {
+  const items = Array.isArray(json?.items) ? json.items : [];
+  const out = [];
+  for (const [i, item] of items.entries()) {
+    if (out.length >= 120) break;
+    if (!item || typeof item !== 'object') continue;
+    const links = Array.isArray(item.links) ? item.links : [];
+    const claim = links.map(l => cleanClaim(l?.url)).find(Boolean) || null;
+    const name = plainText(String(item.name ?? '').replace(/\*\*/g, ''), 80);
+    if (!claim || !name) continue;
+    const quota = String(item.quota ?? '').replace(/\*\*/g, '');
+    const conditions = String(item.conditions ?? '').replace(/\*\*/g, '');
+    const description = plainText([quota, conditions].filter(Boolean).join(' · '), 240) || name;
+    const slug = String(item.categorySlug ?? '');
+    const cycle = slug === 'daily' || /每天|每日/.test(quota) ? 'day'
+      : slug === 'monthly' || /每月/.test(quota) ? 'month'
+      : slug === 'weekly' ? 'other' : /截至|限时|限免/.test(quota + conditions) ? 'limited' : 'other';
+    const evidence = ['https://www.hvoyai.com/free-ai-credits/', ...links.map(l => safeHttp(l?.url)).filter(Boolean)].slice(0, 3);
+    out.push(baseEntry({
+      id: `hvoy-${i}`, vendor: plainLabel(name, 48) || name.slice(0, 40), description, cycle, claim, evidence,
+      verifiedAt: /^\d{4}-\d{2}-\d{2}$/.test(String(item.collectedOn ?? '')) ? item.collectedOn : undefined,
+    }));
+  }
+  return out;
+}
+
 export const SITE_FEED_SOURCES = [
   { id: 'token-fbi', url: 'https://token-fbi.com/data.json', page: 'https://token-fbi.com/', parse: parseTokenFbi },
   { id: 'aifactbase', url: 'https://aifactbase.com/data/quota.json', page: 'https://aifactbase.com/free-credits/', parse: parseAifactbase },
@@ -313,6 +388,8 @@ export const SITE_FEED_SOURCES = [
   { id: 'linuxdo', url: 'https://linux.do/c/welfare/36.rss', page: 'https://linux.do/c/welfare/36', parse: parseLinuxDoRss, text: true },
   { id: 'aihot', url: 'https://aihot.news/free-tokens', page: 'https://aihot.news/free-tokens', parse: parseAihotHtml, text: true },
   { id: 'aitujian', url: 'https://aitujian.cn/free-ai-api.html', page: 'https://aitujian.cn/free-ai-api.html', parse: parseAitujianHtml, text: true },
+  { id: 'aihive', url: 'https://www.aihivetools.com/', page: 'https://www.aihivetools.com/', parse: parseAihiveHtml, text: true },
+  { id: 'hvoy', url: 'https://www.hvoyai.com/__free-token-catalog', page: 'https://www.hvoyai.com/free-ai-credits/', parse: parseHvoyCatalog, text: false },
 ];
 
 export async function readSiteFeeds({ fetch = globalThis.fetch, now = Date.now, sources = SITE_FEED_SOURCES } = {}) {

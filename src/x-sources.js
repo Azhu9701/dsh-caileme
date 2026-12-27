@@ -48,7 +48,7 @@ export const WELFARE_SITES = [
   {"id": "tokenfbi", "name": "Token FBI · 免费 AI 额度情报站", "url": "https://token-fbi.com/", "kind": "聚合站", "focus": "免费大模型 API 与 AI 编程工具额度，分长期免费、限时活动和注册赠送", "access": "公开", "update": "每日", "feed": "https://token-fbi.com/data.json", "wired": true},
   {"id": "blog", "name": "AI薅羊毛实测", "url": "https://blog.8ooc.cn/", "kind": "日报", "focus": "AI 免费额度实测、便宜 API、官方限时活动、每日签到领积分与额度重置监控", "access": "公开", "update": "每日"},
   {"id": "qwqqq", "name": "气球 AI 导航 · Token 羊毛", "url": "https://qwqqq.cn/tokens", "kind": "导航", "focus": "大模型 API、编程助手和云算力免费额度，可按周期和免绑卡筛选", "access": "公开", "update": "每日"},
-  {"id": "aihivetools", "name": "AI Hive 羊毛站", "url": "https://www.aihivetools.com/", "kind": "聚合站", "focus": "AI 免费额度与会员福利时刻表，含无需绑卡、开发者 API 额度和快过期福利", "access": "公开", "update": "每日"},
+  {"id": "aihivetools", "name": "AI Hive 羊毛站", "url": "https://www.aihivetools.com/", "kind": "聚合站", "focus": "AI 免费额度与会员福利时刻表，含无需绑卡、开发者 API 额度和快过期福利", "access": "公开", "update": "每日", "wired": true},
   {"id": "aihot", "name": "AIHOT · Token 羊毛", "url": "https://aihot.news/free-tokens", "kind": "聚合站", "focus": "大模型免费额度与免费 API，含每日签到积分与重置监控", "access": "公开", "update": "每日", "wired": true},
   {"id": "aifactbase", "name": "AI情报站 · AI 免费额度追踪", "url": "https://aifactbase.com/free-credits/", "kind": "聚合站", "focus": "各平台 AI 免费额度、新户赠额与长期免费档，标注绑卡或实名门槛和核验日期", "access": "公开", "update": "每日", "feed": "https://aifactbase.com/data/quota.json", "wired": true},
   {"id": "aitujian", "name": "AI图鉴 · 免费 AI API 额度总表", "url": "https://aitujian.cn/free-ai-api.html", "kind": "聚合站", "focus": "仍有效的免费 AI API 与模型额度，分国内和海外，含限速与领取步骤", "access": "公开", "update": "每日", "wired": true},
@@ -59,7 +59,7 @@ export const WELFARE_SITES = [
   {"id": "aifree", "name": "aifree.dev", "url": "https://aifree.dev/offers", "kind": "聚合站", "focus": "免费 AI 工具、API credits、编程、学生与初创额度，标注是否需绑卡", "access": "公开", "update": "每日"},
   {"id": "github", "name": "mnfst/awesome-free-llm-apis", "url": "https://github.com/mnfst/awesome-free-llm-apis", "kind": "GitHub清单", "focus": "长期免费的 LLM API 清单，适合作为免费额度基线", "access": "公开", "update": "不定", "already": true},
   {"id": "aicredits", "name": "AI Credits (aicredits.tech)", "url": "https://aicredits.tech/", "kind": "聚合站", "focus": "免费 AI credits、学生折扣、初创计划与优惠码，逐条记录资格与限制", "access": "公开", "update": "每周"},
-  {"id": "hvoyai", "name": "禾维 AI · 免费羊毛", "url": "https://www.hvoyai.com/free-ai-credits/", "kind": "导航", "focus": "各平台免费 AI 额度汇总，同站另有免费 AI API 与免费兑换码页", "access": "公开", "update": "不定"},
+  {"id": "hvoyai", "name": "禾维 AI · 免费羊毛", "url": "https://www.hvoyai.com/free-ai-credits/", "kind": "导航", "focus": "各平台免费 AI 额度汇总，同站另有免费 AI API 与免费兑换码页", "access": "公开", "update": "不定", "wired": true},
   {"id": "cloudcredits", "name": "CloudCredits.io", "url": "https://cloudcredits.io/", "kind": "聚合站", "focus": "初创工具、云服务与 SaaS 免费 credits 和折扣", "access": "公开", "update": "不定"},
 ];
 

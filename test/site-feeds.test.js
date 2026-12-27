@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAifactbase, parseAihotHtml, parseAitujianHtml, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
+import { parseAifactbase, parseAihiveHtml, parseAihotHtml, parseAitujianHtml, parseHvoyCatalog, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
 
 test('parseTokenFbi maps items and drops entries without a safe claim link', () => {
   const entries = parseTokenFbi({ last_updated: '2026-12-27', items: [
@@ -123,7 +123,7 @@ test('readSiteFeeds includes tokenmost and linuxdo sources and degrades individu
   assert.equal(byId['tokenmost'].status, 'ok');
   assert.equal(byId['tokenmost'].entries.length, 0);
   assert.equal(byId['linuxdo'].status, 'unavailable');
-  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'aihot', 'aitujian', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
+  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'aihive', 'aihot', 'aitujian', 'hvoy', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
 });
 
 test('parseAihotHtml reads grouped rows, verified date and claim link, skipping closed sections', () => {
@@ -169,4 +169,46 @@ test('parseAitujianHtml reads the 6-column table, skips rows without https link,
   assert.equal(a.catalog.verifiedAt, undefined);
   assert.deepEqual(a.evidenceUrls, ['https://aitujian.cn/free-ai-api.html']);
   assert.equal(b.catalog.cycle, 'day');
+});
+
+test('parseAihiveHtml reads embedded data JSON, keeps active/longterm, maps end date and cycle', () => {
+  const deal = (o) => ({ title: 't', productName: 'V', summary: 's', benefit: 'b', dealType: '常驻免费套餐', claimUrl: 'https://x.dev/a', productUrl: 'https://x.dev/', verifiedAt: '2026-11-11', slug: 'a', flag: 'none', status: { key: 'longterm' }, end: { date: '' }, ...o });
+  const data = { now: 1, deals: [
+    deal({ slug: 'active1', productName: 'AI21 Labs', title: 'AI21 试用', dealType: '试用', benefit: '10 美元 API 试用额度，7 天有效', claimUrl: 'https://www.ai21.com/pricing', productUrl: 'https://www.ai21.com/', status: { key: 'active' }, end: { date: '2027-01-05' } }),
+    deal({ slug: 'lt1', productName: '豆包', title: '豆包每天签到领 200 额度', benefit: '每天签到领 200 额度，免绑卡', claimUrl: 'https://www.doubao.com/', productUrl: 'https://www.doubao.com/' }),
+    deal({ slug: 'ended1', status: { key: 'ended' } }),
+    deal({ slug: 'invalid1', flag: 'invalid' }),
+    deal({ slug: 'nourl', claimUrl: 'javascript:alert(1)', productUrl: '' }),
+  ] };
+  const html = `<html><script type="application/json" id="data">${JSON.stringify(data)}</script></html>`;
+  const entries = parseAihiveHtml(html);
+  assert.equal(entries.length, 2);
+  const [a, b] = entries;
+  assert.equal(a.id, 'aihive-active1');
+  assert.equal(a.catalog.vendor, 'AI21 Labs');
+  assert.equal(a.catalog.cycle, 'limited');
+  assert.equal(a.catalog.endsOn, '2027-01-05');
+  assert.equal(a.catalog.verifiedAt, '2026-11-11');
+  assert.equal(a.claimUrl, 'https://www.ai21.com/pricing');
+  assert.equal(b.id, 'aihive-lt1');
+  assert.equal(b.catalog.cycle, 'day');
+  assert.equal(parseAihiveHtml('<html>no data</html>').length, 0);
+});
+
+test('parseHvoyCatalog maps catalog items, strips bold, picks first https link, maps daily cycle', () => {
+  const json = { total: 2, items: [
+    { categorySlug: 'daily', name: '豆包电脑版每天签到领 200 额度', quota: '**200 额度**（每天 · 不折钱）\n在豆包电脑版签到', scope: '按套餐', conditions: '限产品内使用\n有效期：30 天', collectedOn: '2026-11-14', links: [{ label: '去领', url: 'https://lf3-cdn-tos.draftstatic.com/rules.html' }] },
+    { categorySlug: 'other', name: '没有链接', quota: '100 积分', collectedOn: '2026-11-01', links: [{ label: '坏', url: 'javascript:alert(1)' }] },
+  ] };
+  const entries = parseHvoyCatalog(json);
+  assert.equal(entries.length, 1);
+  const e = entries[0];
+  assert.equal(e.id, 'hvoy-0');
+  assert.equal(e.catalog.vendor, '豆包电脑版每天签到领 200 额度');
+  assert.equal(e.catalog.cycle, 'day');
+  assert.equal(e.catalog.verifiedAt, '2026-11-14');
+  assert.match(e.catalog.description, /200 额度/);
+  assert.doesNotMatch(e.catalog.description, /\*\*|https?:\/\//);
+  assert.equal(e.claimUrl, 'https://lf3-cdn-tos.draftstatic.com/rules.html');
+  assert.ok(e.evidenceUrls.includes('https://www.hvoyai.com/free-ai-credits/'));
 });

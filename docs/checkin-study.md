@@ -114,3 +114,14 @@
 - 新增 RSS 线报源：气球 AI 导航（qwqqq.cn/feed.xml）、AI薅羊毛实测（blog.8ooc.cn/index.xml）、AI 羊毛情报站（aiyangmao.xyz/feed.xml），用通用 `parseRssLeads` 进「站点线报」。
 - 跳过：aihivetools、hao.itis.chat、cloudcredits.io（前端 JS 渲染 / 列表无外链）、hvoyai（表格无链接）；未接 aiyangmaozhan（8MB）、xbangdan（1.1MB）等大页面。
 - 122 项测试通过；隔离宿主实测 雷达 320 行、X 羊毛 5 小节、站点线报 60 条、0 报错。
+
+## 14. 0.12.5：用 reverse-api-engineer (rae) 挖出隐藏数据源
+
+- 装了 GitHub `kalil0321/reverse-api-engineer`（rae 0.19.0，`uv tool install "reverse-api-engineer[codex]"`），配置 `~/.reverse-api/config.json`: `sdk: codex`（本机 Codex CLI 已登录 ChatGPT）、`output_language: javascript`、`agent_provider: chrome-mcp`。用 `rae agent -p <目标> -u <url> --headless --json-stream -o /tmp/rae-runs` 对 4 个之前「正则解析不到」的站跑了抓包：
+  - **AI Hive**（run 729a1f3a60f7）：首页 SSR 内嵌 `<script id="data">`，222 条 deals（status.key=active/longterm/ended/invalid、flag、dealType、benefit、summary、claimUrl、productUrl、end.date、verifiedAt）。→ 新解析器 `parseAihiveHtml` 接入雷达，只收 active/longterm 且 flag=none。
+  - **AI薅羊毛日报**（run 51a6f0f894f0）：公开 feed `https://hao.itis.chat/data.json`，807 条 deals（title/benefit/category/subcategory/deadline/discoveredAt/eligibility/sourceUrl/status）。→ `parseHaoItisJson` 只收 AI/freetoken/cloud 且未过期，进「站点线报」。
+  - **CloudCredits.io**（run 16ae4ab0483a）：`/deals` 静态 HTML 187 张程序卡（`<a href="/providers/x/programs/y">`，h4 标题、首段摘要、span 状态与标签）；详情页才给 Apply Now 链接，为避免 187 次请求，仅作线报不取详情。→ `parseCloudCreditsHtml`。
+  - **禾维 AI**（run 64748fda16a5）：页面调用公开 JSON `https://www.hvoyai.com/__free-token-catalog`（151 条：categorySlug/name/quota/scope/conditions/collectedOn/links）。→ `parseHvoyCatalog` 带链接进雷达，新增 32 条。
+- 站点线报合并改为「各源轮流取一条」(round-robin, 每源≤20、总≤60)，避免更新勤的源挤掉其它源；实测 8 个有内容的源都有展示（线报酷 18、其余各 6 左右），10 个源全部 ok。
+- 雷达实时扫描：总渠道 574 条（aihive 84、hvoy 32、aihot 23 等），36 个输入源（34 ok）。125 项测试通过；隔离宿主 QA：雷达 320 行、5 小节、站点线报 60 条、0 报错。
+- rae 运行记录：~/.reverse-api/runs（captures 含 HAR，未提交）；生成的客户端在 /tmp/rae-runs/scripts/<run_id>/，仅作参考，未直接搬进插件（插件用自己写的正则/JSON 解析器）。
