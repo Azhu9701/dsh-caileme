@@ -131,3 +131,17 @@
 - **AI羊毛站**（aiyangmaozhan.com，run bce502b40ed4）：rae 找到 `GET https://aiyangmaozhan.com/api/offers` → JSON 1080 条（generated_at + offers：id/title/vendor/type/benefit/access/official_urls/sources/status/deadline…；`limit` / `compact` 参数无效，整包 7.3MB 未压缩、约 1.68MB gzip）。但该站 `robots.txt`：`User-agent: * / Disallow: /api/ / Disallow: /admin` → 不接入。rae 该次结果 status=error（secret_in_output：生成的 recent.json 里站点数据含带凭据的 URL），但 client 与 README 已产出，仅供参考。
 - **X榜单**（xbangdan.com/intel/，run 30f80b5ca79c）：rae 找到 `GET https://xbangdan.com/api/welfare` → `{ok, items[200]}`，91KB JSON（id/title/summary/type/tag/url(X 帖)/claim_url/src_handle/deadline/posted_at/dead/live_at/views…），比 1.1MB HTML 轻得多；但 `robots.txt`：`Disallow: /api/ /admin/ /data.json /ai/data.json`（仅 Allow `/$`、`/index.html`、`/daily/`），并提示想稳定接入请用官方 MCP（7 天体验卡，https://xbangdan.com/mcp/）。Cloudflare 还会间歇 challenge（rae 那次 plain fetch 得 403，client 需 wreq-js）。→ 不绕过，不接入；如要程序化用，走它官方 MCP。
 - 结论：两家接口存在且更轻，但站点明确不允许自动化抓取 /api/，采了么不接、不绕过；想用走官方渠道。
+
+## 16. 继续逆向两个聚合页：没有找到更轻且 robots 允许的入口
+
+- **AI羊毛站**：
+  - 首页 8.1MB HTML 服务端渲染全部 1080 条，无内嵌 JSON / `<script id>` 数据块；JSON-LD 只有站点级。
+  - `/sitemap.xml`（robots 允许，133KB）列出 1082 个 URL：首页 + /sources + 1080 个 `/offer/<slug>`。单个 offer 页约 33KB（含 JSON-LD），但 1080 页要 1080 次请求，不适合每 15 分钟扫描。
+  - 试了 `/feed.xml`、`/rss.xml`、`/atom.xml`、`/offers.json`、`/data.json`、`/data/offers.json` 全部 404。
+  - 唯一轻量接口仍是 `/api/offers`（7.3MB，约 1.68MB gzip，`limit`/`compact` 无效），但 robots 明确 `Disallow: /api/`。→ 不接，维持现状。
+- **X榜单**：
+  - 首页 / index.html（1.13MB，robots 允许）不内嵌福利条目，只内嵌 `window.__TCOV={day, dims, gate:'/today_gate.json'}`；前端 `API='https://x-track.jedeeai.com'` 只用于登录/反馈/埋点。
+  - 前端引用的静态 JSON：`/today_gate.json`、`/hot.json`、`/cmdk_index.json`、`/search_suggest.json` 不在 robots 的 Disallow 名单里，但 plain fetch 全部 Cloudflare 403（Just a moment challenge），且 robots 仅 Allow `/$`、`/index.html`、`/daily/`（/intel/ 也不在 Allow 内）。
+  - `/daily/`（robots 允许，432KB）是「X 中文区数据日报」（四冠军、最爆推文、涨粉榜等），不含福利 deals 列表。
+  - 福利列表唯一接口 `/api/welfare`（91KB，200 条）被 `Disallow: /api/` 且 CF 间歇 403；robots 建议程序化接入走官方 MCP（7 天体验卡）。→ 不绕过，不接。
+- 结论：两个站点确实存在更轻的 `/api/*`，但逆向所有前端引用的静态入口与允许路径后，没有找到「更轻 + robots 允许 + 可稳定匿名访问」的替代品；保持不接，如需 X榜单数据可考虑其官方 MCP。
