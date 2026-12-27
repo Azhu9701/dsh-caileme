@@ -92,3 +92,12 @@
   - isaifree.cn/api/v1/isaifree/products（data.list，22 条 verdict=yes）→ 11 条
   - 实测：radar.scan() 总渠道 375 条（新增 106），输入源 30 个（ok 26）。
 - 111 项测试通过（新增 site-feeds 解析/降级用例，更新雷达源计数与 x-sources 站点断言）；隔离宿主实测 X 羊毛页签 20 个站点链接、4 个 ✓ 标记、0 报错。
+
+## 11. 0.12.2：RSS / JSON 站点的解析器（TokenMost、LINUX DO、线报酷、aifree.dev）
+
+- `src/site-feeds.js` 新增两个常规渠道解析器（都要求外部链接，无安全 https 链接的条目跳过；日期统一按北京时间）：
+  - `parseTokenMostRss`：tokenmost.com/rss.xml（280 条），item.link 直接是厂商文档/官网，标题前缀作 vendor；去重后 +32 条并列渠道
+  - `parseLinuxDoRss`：linux.do/c/welfare/36.rss（25 条），取帖子正文中第一个站外链接（跳过图片 cdn 资源）；去重后 +4 条
+- 新增 `src/site-leads.js`「站点线报」（只作线索展示，不进雷达渠道）：线报酷 `/api/v1/search` 用「免费额度」「免费 API」「token 免费」三组关键词（最新 feed 偏购物），加 aifree.dev RSS，按 url 去重、按日期倒序、上限 40 条，15 分钟 TTL 缓存（失败 1 分钟）。
+- X 羊毛页签新增「站点线报」一节（未核实标记 + 原帖链接）；`caileme_x_sources` 工具同步返回 leads。
+- 实测 radar.scan()：总渠道 400 条（TokenMost 32 + LINUX DO 4 新并入）；输入源 32 个。117 项测试通过；隔离宿主实测 站点线报 40 条、5 个小节、0 报错。

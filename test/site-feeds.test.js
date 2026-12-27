@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseAifactbase, parseIsaifree, parseTokenFbi, readSiteFeeds } from '../src/site-feeds.js';
+import { parseAifactbase, parseIsaifree, parseLinuxDoRss, parseTokenFbi, parseTokenMostRss, readSiteFeeds } from '../src/site-feeds.js';
 
 test('parseTokenFbi maps items and drops entries without a safe claim link', () => {
   const entries = parseTokenFbi({ last_updated: '2026-12-27', items: [
@@ -72,4 +72,56 @@ test('readSiteFeeds degrades per source without throwing', async () => {
   assert.equal(byId['token-fbi'].entries.length, 1);
   assert.equal(byId['aifactbase'].status, 'unavailable');
   assert.equal(byId['isaifree'].entries.length, 0);
+});
+
+function rss(items) {
+  return '<?xml version="1.0"?><rss><channel>' + items.map(it => `<item><title>${it.title}</title><link>${it.link}</link><description>${it.desc}</description><pubDate>${it.date ?? 'Sun, 27 Dec 2026 16:17:26 +0000'}</pubDate></item>`).join('') + '</channel></rss>';
+}
+
+test('parseTokenMostRss maps vendor from title prefix and uses item link as claim url', () => {
+  const xml = rss([
+    { title: 'MOSS API：MOSS API 快速开始：OpenAI 兼容接口', link: 'https://platform.moss.cn/docs/quickstart', desc: '情报 · 规则：Base URL https://api.mosi.cn/v1 限时 6 折' },
+    { title: '坏链接的条目', link: 'javascript:alert(1)', desc: 'x' },
+  ]);
+  const entries = parseTokenMostRss(xml);
+  assert.equal(entries.length, 1);
+  const e = entries[0];
+  assert.equal(e.id, 'tmost-0');
+  assert.equal(e.catalog.vendor, 'MOSS API');
+  assert.ok(e.catalog.description.includes('限时 6 折'));
+  assert.doesNotMatch(e.catalog.description, /https?:\/\//, 'urls are stripped from the display summary');
+  assert.equal(e.claimUrl, 'https://platform.moss.cn/docs/quickstart');
+  assert.equal(e.catalog.verifiedAt, '2026-12-28', 'RFC822 16:17Z is already the next day in Beijing');
+  assert.equal(e.verificationStatus, 'unverified');
+  assert.ok(e.evidenceUrls.includes('https://tokenmost.com/rss.xml'));
+});
+
+test('parseLinuxDoRss picks the first external href and skips image assets', () => {
+  const xml = rss([
+    { title: 'EPIC喜+1 | 免费领取《纪念碑谷3》', link: 'https://linux.do/t/topic/3440132', desc: '<p><img src="https://cdn3.ldstatic.com/a/b.jpg"><a href="https://store.epicgames.com/p/monument-valley-3">领取链接</a></p>' },
+    { title: '纯站内讨论帖', link: 'https://linux.do/t/topic/1', desc: '<p>没有外部链接</p>' },
+    { title: '坏帖子', link: 'http://linux.do/t/topic/2', desc: '<a href="https://x.dev/">x</a>' },
+  ]);
+  const entries = parseLinuxDoRss(xml);
+  assert.equal(entries.length, 1);
+  const e = entries[0];
+  assert.equal(e.id, 'ldo-0');
+  assert.equal(e.catalog.vendor, 'EPIC喜+1');
+  assert.equal(e.claimUrl, 'https://store.epicgames.com/p/monument-valley-3');
+  assert.ok(e.evidenceUrls.includes('https://linux.do/t/topic/3440132'));
+  assert.equal(e.catalog.verifiedAt, '2026-12-28');
+});
+
+test('readSiteFeeds includes tokenmost and linuxdo sources and degrades individually', async () => {
+  const fetch = async (url) => {
+    if (url.includes('tokenmost.com')) return new Response('<rss><channel></channel></rss>', { status: 200 });
+    if (url.includes('linux.do')) return new Response('down', { status: 429 });
+    return new Response('{}', { status: 200 });
+  };
+  const results = await readSiteFeeds({ fetch });
+  const byId = Object.fromEntries(results.map(r => [r.source.id, r]));
+  assert.equal(byId['tokenmost'].status, 'ok');
+  assert.equal(byId['tokenmost'].entries.length, 0);
+  assert.equal(byId['linuxdo'].status, 'unavailable');
+  assert.deepEqual(Object.keys(byId).sort(), ['aifactbase', 'isaifree', 'linuxdo', 'token-fbi', 'tokenmost']);
 });
