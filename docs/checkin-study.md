@@ -152,3 +152,10 @@
 - 新增 `parseAiyangmaozhanHtml`：解析首页 1074 张 `<a class="row" href="/offer/<slug>">` 卡片，取标题（`.n`）、副行「厂商 · 人群 · 门槛」（`.s`）、额度（`.amt`）、状态（`.status-text`：可以领 / 还剩 N 天）与上架日期（`12月23日`，按北京时间补年份、未来日期回退一年）。上线 60 条，链接指向站内详情页 `/offer/<slug>`。
 - 作为「站点线报」源 `aymz`（不是雷达渠道——拿不到厂商官方链接，不能当渠道）：maxBytes 9MB、timeout 25s；站点线报 round-robin 每源 20 → 实测 60 条里 AI羊毛站占 5 条，11 个源全部 ok。
 - 126 项测试通过；隔离宿主 QA：雷达 320 行、5 小节、站点线报 62 条（含夹具 2）、0 报错。
+
+## 18. 0.12.7：全面更新文档与简介
+
+- README 重写：600 渠道 / 36 公开来源、9 个页签、5 个会话工具、签到（magpie 只读 + 自带签到）、X 羊毛五层信息源（5 核心 + 18 监控 + 20 站点 + 11 线报源）、完整数据来源表、robots 边界、隐私与本地文件、开发与 126 项测试、文档索引。
+- 同步更新：`package.json` description、`locale/zh.json` 与 `locale/en.json` 的 meta.description、`extensions/caileme/manifest.json` purpose/description（去掉旧的 289 渠道数字）、`PRODUCT.md`（新增 0.12.7 当前状态 + M0–M6 状态列）、`docs/status.md`（2026-12-28 重新核对：npm 月下载 8,993、Stars 1、Open Issues 1、600 渠道、126 项测试、手机目录 PR #197）、`AGENTS.md`（新增 robots 规则与简介同步约定）。
+- 手机市场条目描述（WNLUO/dsh-mobile-plugin extension-registry）同步更新到 600 渠道 + 来源与核对时间，并入 PR #197。
+- 126 项测试通过；隔离宿主 QA：雷达 320 行、5 小节、站点线报 62 条（含夹具）、0 报错。
