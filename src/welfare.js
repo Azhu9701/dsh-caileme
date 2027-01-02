@@ -16,7 +16,7 @@ function requireCreditedRecord(state, id) {
   if (requireRecord(state, id).status !== 'credited') fail('INVALID_TRANSITION');
 }
 
-export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, checkin, selfCheckin, checkinScan, xSources, updateCheck, version, now = Date.now, clock = globalThis }) {
+export function createWelfare({ ledger, radar, plan, checkResource, referrals, claims, checkin, selfCheckin, checkinScan, xSources, updateCheck, version, sharedBackup, now = Date.now, clock = globalThis }) {
   let active = false;
   let generation = 0;
   let timer;
@@ -156,13 +156,14 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
       if (action === 'plan') return { plan: await plan() };
       if (action === 'export_backup') {
         const state = await ledger.read();
-        return {
-          backup: buildBackup({
-            version, state, now,
-            claims: claims ? await claims.list() : [],
-            referrals: referrals ? await referrals.list() : [],
-          }),
-        };
+        const backup = buildBackup({
+          version, state, now,
+          claims: claims ? await claims.list() : [],
+          referrals: referrals ? await referrals.list() : [],
+        });
+        // 共享封套：福利自己的 records/claims/referrals 不动，技术雷达域另挂 compass / radar 两块（互不覆盖）。
+        if (sharedBackup?.export) Object.assign(backup, await sharedBackup.export());
+        return { backup };
       }
       if (action === 'import_backup') {
         const parsed = readBackup(input.backup);
@@ -170,11 +171,17 @@ export function createWelfare({ ledger, radar, plan, checkResource, referrals, c
         if (claims) await claims.merge(parsed.claims);
         if (referrals) await referrals.merge(parsed.referrals);
         const next = await snapshot();
+        let domains;
+        if (sharedBackup?.import) {
+          try { domains = await sharedBackup.import(input.backup); }
+          catch { domains = { error: 'unavailable' }; }
+        }
         return {
           ...next,
           imported: {
             records: parsed.records.length, claims: parsed.claims.length,
             referrals: parsed.referrals.length, skipped: parsed.skipped,
+            ...(domains ? { radar: domains } : {}),
           },
         };
       }

@@ -244,7 +244,9 @@ export function parseLinuxDoRss(xml) {
 /** AIHOT Token 羊毛页（服务端渲染 HTML）：按 h2 分组（每天/每周/每月/其他福利）逐行解析。 */
 export function parseAihotHtml(html) {
   const out = [];
-  const year = new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
+  const beijingNow = new Date(Date.now() + 8 * 3_600_000);
+  const year = beijingNow.getUTCFullYear();
+  const todayKey = beijingNow.toISOString().slice(0, 10);
   const sections = [...String(html ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/gi)];
   for (const [, section] of sections) {
     const heading = stripTags((section.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i) || [])[1] || '');
@@ -262,7 +264,10 @@ export function parseAihotHtml(html) {
       const meta = stripTags((body.match(/<span class="ft-sub">([\s\S]*?)<svg/i) || [])[1] || '');
       const value = decodeXml((body.match(/<span title="([^"]*)" class="mono ft-val/i) || [])[1] || '');
       const dateMatch = /(\d{1,2})月(\d{1,2})日核实/.exec(meta);
-      const verifiedAt = dateMatch ? dateOnly(`${year}-${String(dateMatch[1]).padStart(2, '0')}-${String(dateMatch[2]).padStart(2, '0')}T12:00:00+08:00`) : null;
+      const monthDay = `${String(dateMatch?.[1]).padStart(2, '0')}-${String(dateMatch?.[2]).padStart(2, '0')}`;
+      // 页面只写「12月27日核实」：若按当年算出的日期晚于今天（例如元旦看去年 12 月的核实日期），应归到上一年。
+      const verifiedYear = dateMatch ? (`${year}-${monthDay}` > todayKey ? year - 1 : year) : year;
+      const verifiedAt = dateMatch ? dateOnly(`${verifiedYear}-${monthDay}T12:00:00+08:00`) : null;
       const description = plainText([meta, value].filter(Boolean).join(' · '), 240);
       out.push(baseEntry({
         id: `aihot-${id}`,

@@ -1,5 +1,5 @@
 import { isAbsolute, join } from 'node:path';
-import { registerWelfareRoutes } from './src/host-routes.js';
+import { registerWelfareRoutes, registerSchedulerRoutes as registerSchedulerRoute } from './src/host-routes.js';
 import { createLedger } from './src/ledger.js';
 import { createRadar, forAgent } from './src/radar.js';
 import { checkSiliconFlowMagpie } from './src/magpie.js';
@@ -16,14 +16,34 @@ import { createSiteLeads } from './src/site-leads.js';
 import { createRequire } from 'node:module';
 const pkg = createRequire(import.meta.url)('./package.json');
 import { createWelfare } from './src/welfare.js';
+import { createScheduler } from './src/scheduler.js';
+import { registerCompass } from './compass/index.js';
+import { feedTrends } from './compass/trends.js';
+import { exportRadarDomain, importRadarDomain } from './compass/radar-backup.js';
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
 export const name = 'dsh-caileme';
 export const inject = { tools: true, profileContext: false };
 
-export function apply(ctx) {
+export function apply(ctx, config = {}) {
   const version = pkg.version;
   const siteLeads = createSiteLeads();
   const profileDir = ctx.get('profileContext')?.dir;
+  // 技术雷达域的配置沿用 dsh-stack-compass 的字段（roots / allowedHosts / stack / ai / trends），放在 caileme 的 compass 下。
+  const compassConfig = config && typeof config === 'object' && config.compass && typeof config.compass === 'object' ? config.compass : {};
+  const schedulerFile = typeof profileDir === 'string' && isAbsolute(profileDir) ? join(profileDir, 'caileme', 'scheduler.json') : undefined;
+  const schedulerStore = schedulerFile ? {
+    async load() { try { return JSON.parse(await readFile(schedulerFile, 'utf8')); } catch { return null; } },
+    async save(state) {
+      await mkdir(dirname(schedulerFile), { recursive: true, mode: 0o700 });
+      const tmp = `${schedulerFile}.${process.pid}.tmp`;
+      await writeFile(tmp, JSON.stringify(state, null, 2), { encoding: 'utf8', mode: 0o600 });
+      await rename(tmp, schedulerFile);
+    },
+  } : undefined;
+  // 福利监测（经 createClock 接入）与技术雷达刷新共用一个调度器和同一份 enabled 偏好。
+  const scheduler = createScheduler({ store: schedulerStore });
   const translate = createTranslator({
     ctx,
     cacheFile: typeof profileDir === 'string' && isAbsolute(profileDir) ? join(profileDir, 'caileme', 'translations.json') : undefined,
@@ -50,10 +70,20 @@ export function apply(ctx) {
     }),
     updateCheck: createUpdateCheck({ current: version }),
     version,
+    sharedBackup: { export: exportRadarDomain, import: importRadarDomain },
+    clock: scheduler.createClock('welfare'),
   }) : undefined;
-  if (welfare) ctx.effect(() => welfare.start());
+  ctx.effect(() => {
+    void scheduler.start();
+    const stopWelfare = welfare ? welfare.start() : undefined;
+    return () => { stopWelfare?.(); scheduler.stop(); };
+  });
   if (selfCheckin) ctx.effect(() => selfCheckin.start());
-  ctx.inject(['webServer'], webCtx => registerWelfareRoutes(webCtx, welfare));
+  ctx.inject(['webServer'], webCtx => {
+    registerWelfareRoutes(webCtx, welfare);
+    registerCompass(webCtx, compassConfig, { scheduler });
+    registerSchedulerRoute(webCtx, scheduler);
+  });
   const tools = [
     {
       name: 'caileme_x_sources',
@@ -86,6 +116,20 @@ export function apply(ctx) {
         },
       },
       execute: async ({ providerId }) => checkSiliconFlowMagpie({ providerId }),
+    },
+    {
+      name: 'caileme_trends',
+      description: 'Read CaiLeMe tech radar AI/tech trend feed (Hacker News, Hugging Face models and papers, V2EX, GitHub trending) ranked locally by your selected interests and confirmed project stack. Reasons for each match are included; unverified external headlines link to their sources.',
+      parameters: { type: 'object', additionalProperties: false, properties: { refresh: { type: 'boolean', description: 'Force a fresh collection from all public sources instead of using the 30 minute cache.' } } },
+      execute: async ({ refresh } = {}) => {
+        const feed = await feedTrends({ force: refresh === true });
+        const ids = new Set(Array.isArray(feed.forYou) ? feed.forYou : []);
+        const items = feed.items.filter(item => ids.has(item.id)).slice(0, 12).map(item => ({
+          title: item.title, url: item.url, source: item.sourceName, publishedAt: item.publishedAt,
+          heat: item.heatLabel, summary: item.summary, relevance: item.relevance,
+        }));
+        return { observedAt: feed.observedAt, stale: !!feed.stale, sources: feed.sources, prefs: feed.prefs, project: feed.project, items };
+      },
     },
   ];
 

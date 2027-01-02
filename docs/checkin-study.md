@@ -159,3 +159,12 @@
 - 同步更新：`package.json` description、`locale/zh.json` 与 `locale/en.json` 的 meta.description、`extensions/caileme/manifest.json` purpose/description（去掉旧的 289 渠道数字）、`PRODUCT.md`（新增 0.12.7 当前状态 + M0–M6 状态列）、`docs/status.md`（2026-12-28 重新核对：npm 月下载 8,993、Stars 1、Open Issues 1、600 渠道、126 项测试、手机目录 PR #197）、`AGENTS.md`（新增 robots 规则与简介同步约定）。
 - 手机市场条目描述（WNLUO/dsh-mobile-plugin extension-registry）同步更新到 600 渠道 + 来源与核对时间，并入 PR #197。
 - 126 项测试通过；隔离宿主 QA：雷达 320 行、5 小节、站点线报 62 条（含夹具）、0 报错。
+
+## 19. 0.13.0（2027-01-02）：技术罗盘并入采了么，统一入口「合并 / 福利 / 技术雷达」
+
+- 后端：`compass/` 并入 `dsh-stack-compass` 1.8.0（MIT，见 `compass/UPSTREAM.md`），路由仍挂 `/project-ops/*`；新增 `trends.js`（HN、HF 模型、HF Daily Papers、V2EX、GitHub 热门；本地相关度 = 关注主题/额外关键词 + 项目依赖栈 + 热度 + 时效；30 分钟缓存、逐源状态、过期兜底；收藏/隐藏/偏好写 `<PROJECT_OPS_STATE_DIR>/radar/`）与 `radar-backup.js`（`compass:{project,adapters}` + `radar:{prefs,saved,hidden}` 合并导入）。
+- 共享底座：`src/scheduler.js` 单计时器调度器，福利监测与 `radar-refresh`（默认 60 分钟，15–1440 可配）共用；`/api/caileme/scheduler` 仅 owner，GET 快照 / POST `pause|resume|run`，开关持久化 `<profile>/caileme/scheduler.json`。福利导出附带 compass/radar 两块，导入合并、旧备份兼容、雷达故障降级不拖累福利。
+- 客户端：`client.js` 内嵌技术雷达面板（原趋势/热门榜/技术栈/更新中心保持不变）并新增 AI 趋势视图；外层统一外壳 `UnifiedShell` 提供「合并 / 福利 / 技术雷达」，默认合并并记忆选择；合并页自动触发首次福利扫描，展示四个数字、3 个优惠、4 条趋势、4 个热门项目、共享调度控制与导出／导入备份。
+- 其他修复：`parseAihotHtml` 跨年「12月27日核实」归到上一年；HN 仅 URL 的 story_text 回退为分数/评论摘要；HTML 十六进制实体解码；备份后仍尊重已隐藏条目。
+- 测试与验收：`npm test` 234 项全过；真实 Chrome 隔离宿主验证统一入口、九标签、趋势收藏/隐藏/偏好、强制刷新、技术栈真实 npm 版本、更新中心、调度暂停/恢复/立即刷新、备份导出与导入（修改版/旧版/非法 JSON），无页面报错或异常本地响应。
+- 同步更新：`package.json` 0.13.0（新增 `compass`、`extensions/stack-compass/**`、两个 `dshMobileDataServices`）、两个手机 manifest、`locale/*.json` meta、README、PRODUCT、status、AGENTS。

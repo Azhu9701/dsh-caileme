@@ -1,22 +1,82 @@
 {
   "name": "dsh-caileme",
-  "version": "0.12.7",
+  "version": "0.13.0",
   "homepage": "https://github.com/Azhu9701/dsh-caileme",
-  "repository": { "type": "git", "url": "git+https://github.com/Azhu9701/dsh-caileme.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Azhu9701/dsh-caileme.git"
+  },
   "author": "AIMAN",
   "main": "./index.js",
-  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "dsh-mobile", "ai-offers", "caileme"],
-  "description": "CaiLeMe — free AI credits and cloud freebie radar for DeepSeek Harness (600 channels from 36 public sources, site leads, X deal sources, check-in reader, value-for-effort ranking, daily claim walkthrough)",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh-mobile",
+    "ai-offers",
+    "caileme",
+    "tech-radar",
+    "ai-trends",
+    "stack-compass",
+    "ai-agents"
+  ],
+  "description": "CaiLeMe — free AI credits and cloud freebie radar plus Tech Radar (open-source digest, project stack risks, and AI/tech trends from Hacker News, Hugging Face, V2EX and GitHub) for DeepSeek Harness",
   "type": "module",
   "license": "MIT",
-  "engines": { "dsh": "0.2.3-alpha.4 || ^0.3.0-rc.1 || >=0.4.0-alpha.1 <0.5.0-0", "node": ">=22" },
-  "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg", "./package.json": "./package.json" },
-  "files": ["index.js", "client.js", "src", "skills", "cordis.patch.yml", "locale", "icon.svg", "PRODUCT.md", "docs/siliconflow.md", "extensions/caileme/**"],
-  "dshMobileExtensions": "extensions",
-  "dshMobileDataServices": [{ "service": "dsh-caileme", "allow": ["/api/caileme/mobile/"] }],
-  "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
-    "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"] }
+  "engines": {
+    "dsh": "0.2.3-alpha.4 || ^0.3.0-rc.1 || >=0.4.0-alpha.1 <0.5.0-0",
+    "node": ">=22"
   },
-  "scripts": { "test": "node --test", "check": "node --check index.js && node --check client.js && node --check src/welfare.js && node --check src/host-routes.js && node --check src/ledger.js && node --check src/radar.js && node --check src/siliconflow.js && node --check src/magpie.js && node --check src/public-http.js && node --check extensions/caileme/mobile.js && node --check src/claims.js && node --check src/referrals.js && node --check src/updates.js && node --check src/custom-channels.js && node --check src/use-map.js && node --check src/schedule.js && node --check src/checkin.js && node --check src/checkin-engine.js && node --check src/checkin-providers.js && node --check src/checkin-scan.js && node --check src/x-sources.js && node --check src/site-feeds.js && node --check src/site-leads.js" }
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "skills",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "PRODUCT.md",
+    "docs/siliconflow.md",
+    "extensions/caileme/**",
+    "compass",
+    "extensions/stack-compass/**"
+  ],
+  "dshMobileExtensions": "extensions",
+  "dshMobileDataServices": [
+    {
+      "service": "dsh-caileme",
+      "allow": [
+        "/api/caileme/mobile/"
+      ]
+    },
+    {
+      "service": "dsh-stack-compass",
+      "allow": [
+        "/project-ops/"
+      ]
+    }
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.js && node --check client.js && node --check src/welfare.js && node --check src/host-routes.js && node --check src/ledger.js && node --check src/radar.js && node --check src/siliconflow.js && node --check src/magpie.js && node --check src/public-http.js && node --check extensions/caileme/mobile.js && node --check src/claims.js && node --check src/referrals.js && node --check src/updates.js && node --check src/custom-channels.js && node --check src/use-map.js && node --check src/schedule.js && node --check src/checkin.js && node --check src/checkin-engine.js && node --check src/checkin-providers.js && node --check src/checkin-scan.js && node --check src/x-sources.js && node --check src/site-feeds.js && node --check src/site-leads.js && node --check compass/index.js && node --check compass/trends.js && node --check compass/radar-backup.js && node --check compass/updates.js && node --check compass/project.js && node --check compass/scanner.js && node --check compass/ai.js && node --check compass/trending.js && node --check compass/stack-config.js && node --check compass/ai-discover.js && node --check compass/adapters.js && node --check compass/translate.js && node --check compass/workspaces.js && node --check src/scheduler.js"
+  }
 }

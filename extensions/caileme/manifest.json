@@ -1,7 +1,7 @@
 {
   "id": "caileme",
   "name": "采了么 CaiLeMe",
-  "version": "0.12.7",
+  "version": "0.13.0",
   "author": "AIMAN",
   "apiVersion": "1",
   "placement": "screen",
@@ -11,7 +11,7 @@
     "icon": true,
     "device": "require"
   },
-  "purpose": "从配对电脑查询 600 个渠道的公开 AI 优惠（36 个公开来源），按性价比筛选，查看官方领取入口。不会读取个人台账、密钥或提交领取。",
-  "description": "600 个渠道的免费 AI 额度与云服务羊毛：按性价比排序，看每日额度、模型示例和官方领取入口，支持今日领取清单。",
+  "purpose": "从配对电脑查询 600 个渠道的公开 AI 优惠（36 个公开来源），按性价比筛选，查看官方领取入口；技术雷达提供 AI 趋势、开源早报与项目技术栈风险。不会读取个人台账、密钥或提交领取。",
+  "description": "600 个渠道的免费 AI 额度与云服务羊毛，加上技术雷达的 AI 趋势、开源早报与项目技术栈风险；支持今日领取清单。",
   "sourceUrl": "https://github.com/Azhu9701/dsh-caileme"
 }

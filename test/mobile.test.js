@@ -26,7 +26,14 @@ test('mobile metadata, PNG, self-contained entry and service scope match the rel
   const client = (await read(`${dir}/mobile.js`)).toString();
   assert.doesNotMatch(client, /innerHTML|\/api\/caileme\/(state|action)/);
   assert.ok(client.includes(`fetch('${endpoint}')`));
-  assert.deepEqual(pkg.dshMobileDataServices, [{ service: pkg.name, allow: ['/api/caileme/mobile/'] }]);
+  assert.deepEqual(pkg.dshMobileDataServices, [
+    { service: pkg.name, allow: ['/api/caileme/mobile/'] },
+    { service: 'dsh-stack-compass', allow: ['/project-ops/'] },
+  ]);
+  const radar = JSON.parse(await read(`${pkg.dshMobileExtensions}/stack-compass/manifest.json`));
+  assert.equal(radar.version, pkg.version, '技术雷达的手机扩展版本也要与插件版本同步');
+  assert.equal(radar.hostData.service, 'dsh-stack-compass');
+  assert.ok(radar.hostData.match.every(prefix => pkg.dshMobileDataServices[1].allow.some(allow => prefix.startsWith(allow))));
 });
 
 test('phone reads public data without touching a profile ledger, monitoring or Magpie', async () => {

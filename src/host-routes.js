@@ -96,3 +96,37 @@ export function registerWelfareRoutes(ctx, welfare, openPreset = openSiliconFlow
     }));
   }
 }
+
+// 共享定时任务的可视化与暂停/立即执行。只覆盖调度器里的任务（当前是技术雷达刷新）；
+// 福利监测的开关仍走福利自己的 set_monitoring，二者共用同一个底层调度器。
+export function registerSchedulerRoutes(ctx, scheduler) {
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact', path: '/api/caileme/scheduler', auth: 'required',
+    async handler(req, res, peer) {
+      if (peer?.principal?.kind !== 'owner') return send(res, 403, { error: 'owner_required' });
+      if (req.method === 'GET') return send(res, 200, scheduler.snapshot());
+      if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
+      const source = sourceOf(req, ctx.webServer.protocol);
+      if (!source || (source === 'web' && req.headers['sec-fetch-site'] === 'cross-site')) {
+        return send(res, 403, { error: 'origin_not_allowed' });
+      }
+      if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+        return send(res, 415, { error: 'invalid_content_type' });
+      }
+      try {
+        const input = await readAction(req);
+        const id = typeof input?.id === 'string' ? input.id : '';
+        if (!id || !scheduler.snapshot().jobs.some(job => job.id === id)) return send(res, 400, { error: 'INVALID_INPUT' });
+        if (input.action === 'pause') scheduler.setEnabled(id, false);
+        else if (input.action === 'resume') scheduler.setEnabled(id, true);
+        else if (input.action === 'run') {
+          const ok = await scheduler.runNow(id);
+          return send(res, 200, { ok, ...scheduler.snapshot() });
+        } else return send(res, 400, { error: 'INVALID_INPUT' });
+        return send(res, 200, scheduler.snapshot());
+      } catch {
+        return send(res, 400, { error: 'INVALID_INPUT' });
+      }
+    },
+  }));
+}
