@@ -15,8 +15,8 @@
 | X 羊毛信息源 | 5 个核心（已核实帖子）+ 18 个监控（待核对）+ 20 个信息源网站 | `src/x-sources.js` |
 | AI／技术趋势源 | 5 个（Hacker News、Hugging Face 模型、HF Daily Papers、V2EX 热议、GitHub 热门）；本地隔离宿主实测 95 条、全部 ok，40 条命中关注主题或项目栈 | `compass/trends.js`、2027-01-02 隔离浏览器验收 |
 | 测试 | **234 项全过**（38 个测试文件） | `npm test`（含 `compass/test/`、共享调度、共享备份与根入口集成） |
-| 桌面市场（awesome-dsh-plugin） | 描述更新 PR #29101（0.13.0：统一入口 + 技术雷达 AI 趋势），`check-submission` 通过（1 条 entry ok），待合并；上一版 #27300 已并入 | awesome-dsh-plugin/awesome-dsh-plugin |
-| 手机目录 | 最新 PR #212（0.13.0 + 描述更新：福利与技术雷达双扩展），`build --check` 与 `test-registry` 6/6 通过，待维护者合并；上一版 #197 已合并 | WNLUO/dsh-mobile-plugin |
+| 桌面市场（awesome-dsh-plugin） | 描述更新 PR #29101（0.13.0：统一入口 + 技术雷达 AI 趋势），`check-submission` 通过（1 条 entry ok）且 PR CI `check` 全绿，待合并；上一版 #27300 已并入 | awesome-dsh-plugin/awesome-dsh-plugin |
+| 手机目录 | 最新 PR #212（0.13.0 + 描述更新：福利与技术雷达双扩展），`build --check` 与 `test-registry` 6/6 通过，PR 守卫 `扩展市场清单守卫` 成功，待维护者合并；上一版 #197 已合并 | WNLUO/dsh-mobile-plugin |
 
 > npm 下载包含本机反复安装验收的流量，真实用户数低于这个数字。下载与 Stars 未在 2027-01-02 重新采集，保留上次核对时间；参考竞品上次核对是 2026-12-19，此处不再列旧数字。
 
